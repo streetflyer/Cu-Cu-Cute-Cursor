@@ -355,6 +355,7 @@ void main(){
   else if(m==53) c=vec3(233.0,132.0,144.0)/255.0;
   else if(m==54) c=vec3(222.0,142.0,158.0)/255.0;
   else if(m==55) c=vec3(0.2,0.17,0.21);
+  else if(m==56) c=a0.xyz;                 // the corner brings its own colour
   else if(m==48) c=mix(vec3(0.19,0.10,0.07), base, smoothstep(0.42,0.61,a0.x));
   else if(m==47){
     float zz=a0.z-0.045*a0.y;
@@ -480,7 +481,7 @@ in vec2 uv; out vec4 o;
 uniform sampler2D cat, farTex, shade;
 uniform vec2 u, px; uniform int ss, inkRim, useShade; uniform float lod;
 float L(vec3 c){ return dot(c, vec3(0.3,0.59,0.11)); }
-// inkRim 3 (Ciko) is a charcoal outline that leaves the whiskers (material 55, alpha 0.6) as single hairs.
+// inkRim 4 (Iora) is a soft plum outline; 3 (Ciko) is a charcoal outline that leaves the whiskers (material 55, alpha 0.6) as single hairs.
 float inkAt(vec2 q){ float v=textureLod(cat, q, lod).a; return inkRim==3 ? clamp((v-0.6)/0.4, 0.0, 1.0) : v; }
 float rimAt(vec2 q){ float v=textureLod(cat, q, lod).a; return inkRim==3 ? min(1.0, v/0.6) : v; }
 float decFar(vec4 e){ return e.z>0.5 ? 100.0 : (e.x+e.y/255.0)*6.0-3.0; }
@@ -490,7 +491,7 @@ void main(){
     float t=float(i)*0.7853982;
     inner=min(inner, textureLod(cat, uv+u*0.017*vec2(cos(t),sin(t)), lod).a);
   }
-  vec3 edgeCol = inkRim>0 ? (inkRim==3 ? vec3(0.2,0.17,0.21) : inkRim==2 ? vec3(0.03) : vec3(0.215,0.135,0.095)) : vec3(0.0);
+  vec3 edgeCol = inkRim>0 ? (inkRim==4 ? vec3(0.42,0.29,0.39) : inkRim==3 ? vec3(0.2,0.17,0.21) : inkRim==2 ? vec3(0.03) : vec3(0.215,0.135,0.095)) : vec3(0.0);
   for(int y=0;y<ss;y++) for(int x=0;x<ss;x++){
     vec2 q=uv+(vec2(float(x),float(y))+0.5-float(ss)*0.5)*px;
     vec4 k=textureLod(cat,q,0.0);
@@ -561,6 +562,7 @@ void main(){
     else if (body.id === 'pikachu') { ex = 0.118; ez = 0.662; mz = 0.554; mw = 0.076; er = 0.0185; sr = 0.0076; lift = 0.013; }
     else if (body.id === 'momonga') { ex = 0.130; ez = 0.658; mz = 0.562; mw = 0.086; er = 0.0185; sr = 0.0076; lift = 0.013; }
     else if (body.id === 'ciko') { ex = 0.138; ez = 0.668; mz = 0.560; mw = 0.092; er = 0.0190; sr = 0.0078; lift = 0.013; }
+    else if (body.id === 'iora') { ex = 0.096; ez = 0.800; mz = 0.728; mw = 0.070; er = 0.0170; sr = 0.0070; lift = 0.013; }
     else if (body.id === 'shin') { ex = 0.112; ez = 0.962; mz = 0.842; mw = 0.092; er = 0.020; sr = 0.0082; lift = 0.016; }
 
     const ftris = [];
@@ -869,7 +871,7 @@ void main(){
       gl.uniform2f(this.uMix.u, unit / w, unit / h);
       gl.uniform2f(this.uMix.px, 1 / (w * this.ss), 1 / (h * this.ss));
       gl.uniform1i(this.uMix.ss, this.ss);
-      gl.uniform1i(this.uMix.inkRim, coat.dark ? 2 : body.id === 'ciko' ? 3 : body.inkRim ? 1 : 0);
+      gl.uniform1i(this.uMix.inkRim, coat.dark ? 2 : body.id === 'ciko' ? 3 : body.id === 'iora' ? 4 : body.inkRim ? 1 : 0);
       gl.uniform1i(this.uMix.useShade, shading ? 1 : 0);
       gl.uniform1f(this.uMix.lod, Math.log2(this.ss));
 

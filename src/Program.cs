@@ -111,6 +111,16 @@ namespace MeowCursor
                     Item(menu.Items,settings.L("โบกมือ","Wave"),false,delegate { overlay.Ask("wave"); });
                     Item(menu.Items,settings.L("ชูสองแขน","Cheer"),false,delegate { overlay.Ask("cheer"); });
                 }
+                if (settings.Character=="iora")
+                {
+                    Item(menu.Items,settings.L("โบกมือ","Wave"),false,delegate { overlay.Ask("wave"); });
+                    Item(menu.Items,settings.L("ชูสองแขน","Cheer"),false,delegate { overlay.Ask("cheer"); });
+                    Item(menu.Items,settings.L("หัวเราะคิกคัก","Giggle"),false,delegate { overlay.Ask("giggle"); });
+                    Item(menu.Items,settings.L("ทำหน้าทะเล้น","Silly face"),false,delegate { overlay.Ask("silly"); });
+                    Item(menu.Items,settings.L("คิดออกแล้ว","Idea"),false,delegate { overlay.Ask("idea"); });
+                    Item(menu.Items,settings.L("เหม็นจัง","Strong smell"),false,delegate { overlay.Ask("smelly"); });
+                    Item(menu.Items,settings.L("กลัวความมืด","Afraid of the dark"),false,delegate { overlay.Ask("spooked"); });
+                }
                 if (settings.Character.StartsWith("usagi")) Item(menu.Items, settings.L("เต้นอู้อูนานายะฮ่า!", "U-una-na dance!"), false, delegate { overlay.Ask("dance"); });
                 if (settings.Character == "ditto")
                 {

@@ -185,7 +185,7 @@ namespace MeowCursor
                 }
                 else if (now > topAt) Native.GetMonitorInfo(mon, ref mi);
                 double height = Math.Round(st.Size * dpi);
-                s.X = p.X; s.Y = p.Y; s.Height = height; s.Dpi = dpi; s.Toys = st.Toys;
+                s.X = p.X; s.Y = p.Y; s.Height = height; s.Dpi = dpi; s.Toys = st.Toys; s.Dark = DateTime.Now.Hour >= 19 || DateTime.Now.Hour < 6;
                 s.Left = mi.Work.L; s.Top = mi.Work.T; s.Right = mi.Work.R; s.Bottom = mi.Work.B;
                 s.Busy = gotCursor && (ci.hCursor == busyA || ci.hCursor == busyB);
                 s.Typing = Typed(now);

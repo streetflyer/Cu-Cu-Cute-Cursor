@@ -28,6 +28,11 @@ namespace MeowCursor
             new[] { "victory", "ชูสองนิ้ว", "Double peace", "ชูสองนิ้วทั้งสองมือ", "Two peace signs" },
             new[] { "hipdance", "เต้นส่ายก้น", "Hip dance", "หันหลัง กางแขน แล้วส่ายตามจังหวะ", "Turn, spread arms and sway" },
             new[] { "cheer", "ชูสองแขน", "Cheer", "กระโดดชูสองแขน", "Both paws up, hopping" },
+            new[] { "giggle", "หัวเราะคิกคัก", "Giggle", "ทำหน้าเจ้าเล่ห์แล้วหัวเราะคิกคัก", "A sly look, then giggling behind both hands" },
+            new[] { "silly", "ทำหน้าทะเล้น", "Silly face", "แลบลิ้นแล้วทำมือเป็นหูกระต่าย", "Tongue out, hands wiggling like bunny ears" },
+            new[] { "idea", "คิดออกแล้ว", "Idea", "คิดอยู่ครู่หนึ่งแล้วก็นึกออก", "Thinks it over, then the idea pops up" },
+            new[] { "smelly", "เหม็นจัง", "Strong smell", "ปิดจมูก โบกมือไล่กลิ่น แล้ววิ่งหนี", "Holds the nose, fans the smell away and runs off" },
+            new[] { "spooked", "กลัวความมืด", "Afraid of the dark", "วิ่งมาหาเมาส์แล้วนั่งตัวสั่น เกิดบ่อยขึ้นหลังหนึ่งทุ่ม", "Runs to the pointer and huddles, more often after 7 pm" },
             new[] { "hero", "ฮีโร่", "Hero", "ตั้งท่าฮีโร่แล้วเชิดหน้า", "Strike a heroic pose" },
             new[] { "groove", "เต้นโยก", "Side step", "ก้าวข้างแล้วสลับไหล่", "Step and sway" },
             new[] { "idle", "ยืนเล่น", "Idle", "เมื่อเมาส์หยุด", "When the mouse stops" },
@@ -244,8 +249,8 @@ namespace MeowCursor
                     {
                         using (var g = Gdi.Graphics.FromImage(crop))
                         {
-                            float u = info.Id == "cat" || info.Id == "nyaoha" ? 136 : info.Id=="pikachu" ? 126 : info.Id=="momonga" ? 115 : info.Id=="shin" || info.Id=="ciko" ? 122 : info.Id.StartsWith("usagi") ? 132 : info.Id == "rowlet" ? 152 : 148;
-                            int yOff = info.Id == "cat" || info.Id == "nyaoha" ? 178 : info.Id=="shin" || info.Id=="ciko" ? 181 : info.Id.StartsWith("usagi") ? 176 : 166;
+                            float u = info.Id == "cat" || info.Id == "nyaoha" ? 136 : info.Id=="pikachu" ? 126 : info.Id=="momonga" ? 115 : info.Id=="shin" || info.Id=="ciko" ? 122 : info.Id=="iora" ? 116 : info.Id.StartsWith("usagi") ? 132 : info.Id == "rowlet" ? 152 : 148;
+                            int yOff = info.Id == "cat" || info.Id == "nyaoha" ? 178 : info.Id=="shin" || info.Id=="ciko" || info.Id=="iora" ? 181 : info.Id.StartsWith("usagi") ? 176 : 166;
                             var pic = studio.Draw(pose, coat, u, 0, 0);
                             g.DrawImageUnscaled(pic, 90 - studio.AX, yOff - studio.AY);
                         }

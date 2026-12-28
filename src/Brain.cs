@@ -16,6 +16,7 @@ namespace MeowCursor
         public bool LeftDown, RightDown, MiddleDown;     // pressed this tick
         public bool LeftHeld;
         public int Wheel;                                // notches * 120, + is away from you
+        public bool Dark;                                // it is evening or night outside
         public bool Volume;                              // system volume just changed
     }
 
@@ -132,8 +133,9 @@ namespace MeowCursor
             if ((what=="pikadance" || what=="pokeball" || what=="iyada" || (what=="startle" && anims.ContainsKey("iyada")) || what=="please" || what=="cry") && anims.ContainsKey(what))
             { Start("tap",DisplayPose(what,true)); return; }
             if (what=="hipdance" && anims.ContainsKey(what)) { Start("tap",HipDance()); return; }
-            if ((what=="wave" || what=="victory" || what=="hero" || what=="groove" || what=="cheer") && anims.ContainsKey(what))
+            if ((what=="wave" || what=="victory" || what=="hero" || what=="groove" || what=="cheer" || what=="giggle" || what=="silly" || what=="idea") && anims.ContainsKey(what))
             { Start("tap", Tap(what)); return; }
+            if ((what == "smelly" || what == "spooked") && anims.ContainsKey(what)) { Start("tap", what == "smelly" ? Smelly() : Spooked()); return; }
             if (what == "dance" && anims.ContainsKey("dance")) { Start("dance", Dance()); return; }
             if (Enum.TryParse(what, out t)) { Toy = null; Start(what.ToLowerInvariant(), Play(t)); }
         }
@@ -152,6 +154,7 @@ namespace MeowCursor
             if (anims.ContainsKey("iyada")) { add("iyada",7); add("please",6); add("cry",4); }
             if (anims.ContainsKey("hero")) { add("wave",6); add("hero",6); add("victory",5); add("groove",6); add("hipdance",5); }
             if (anims.ContainsKey("cheer")) { add("wave",7); add("cheer",6); }
+            if (anims.ContainsKey("giggle")) { add("giggle", 10); add("silly", 7); add("idea", 7); add("smelly", 6); add("spooked", s.Dark ? 16 : 2); }
             if (s.Toys && Toy == null && toyWait < 0) { add("yarn", 11); add("mouse", 9); add("butterfly", 9); add("box", 9); add("cushion", 7); }
             double sum = 0, r; foreach (var p in list) sum += p.Value; r = rnd.NextDouble() * sum; string pick = list[list.Count - 1].Key;
             foreach (var p in list) if ((r -= p.Value) < 0) { pick = p.Key; break; }
@@ -181,7 +184,9 @@ namespace MeowCursor
                 case "hunt": return Hunt();
                 case "pikadance": case "pokeball": case "iyada": case "please": case "cry": return DisplayPose(n,false);
                 case "hipdance": return HipDance();
-                case "wave": case "hero": case "victory": case "groove": case "cheer": return Tap(n);
+                case "wave": case "hero": case "victory": case "groove": case "cheer": case "giggle": case "silly": case "idea": return Tap(n);
+                case "smelly": return Smelly();
+                case "spooked": return Spooked();
                 case "dance": return Dance();
                 default: return Play((Toy)Enum.Parse(typeof(Toy), n, true));
             }
@@ -350,6 +355,7 @@ namespace MeowCursor
         {
             foreach (int q in Go(Pointer, 3, Rand(2.2, 3))) yield return q; foreach (int q in Stalk(Pointer, Rand(1, 2))) yield return q;
             foreach (int q in Pounce(Pointer)) yield return q;
+            if (anims.ContainsKey("giggle")) { foreach (int q in Tap("giggle")) yield return q; yield break; }      // got you!
             for (int i = rnd.Next(1, 4); i > 0; i--) { Face(s.X, s.Y + .25 * h); foreach (int q in Once(i % 2 == 0 ? "tap_l" : "tap_r")) yield return q; }
         }
 
@@ -370,6 +376,18 @@ namespace MeowCursor
         {
             foreach (int q in Turn(2, 6, 1, 7)) yield return q; foreach (int q in Once("startle")) yield return q;
             if (Chance(.6)) { var p = Spot(4, 8); foreach (int q in Go(p[0], p[1], 10)) yield return q; foreach (int q in Hold("idle", 1)) yield return q; }
+        }
+        /// <summary>Holds her nose, then gets away from the smell.</summary>
+        IEnumerable<int> Smelly()
+        {
+            foreach (int q in Turn(0)) yield return q; foreach (int q in Once("smelly")) yield return q;
+            var p = Spot(4, 7); foreach (int q in Go(p[0], p[1], 8)) yield return q; foreach (int q in Turn(0, 1, 7)) yield return q; foreach (int q in Hold("idle", 1)) yield return q;
+        }
+        /// <summary>Runs to the pointer for company and makes herself small beside it.</summary>
+        IEnumerable<int> Spooked()
+        {
+            foreach (int q in Go(Pointer, 8, .85)) yield return q; foreach (int q in Turn(0, 1, 7)) yield return q;
+            foreach (int q in Once("spooked")) yield return q; foreach (int q in Hold("idle", .8)) yield return q;
         }
         IEnumerable<int> Stalk(Func<double[]> prey, double sec) { foreach (int q in To(0)) yield return q; for (double end = Clock + sec; Clock < end;) { var p = prey(); Face(p[0], p[1]); Loop("stalk", 1); yield return 0; } }
         /// <summary>Flies at the prey and lands with the paws on it.</summary>

@@ -4,7 +4,9 @@
 //   head  hp nod down, hy turn, hr tilt      ears  ep back, eL eR outward
 //   arms  aL/aR = [forward, outward, elbow, towards the front]  legs  lL/lR = [forward, outward, lift]
 //   tail  tb up/down, ts swing, tc curl      face  eye, mouth, lid (1 is the usual cool look), pads
-const { sin, cos, PI, abs, min, max } = Math, TAU = 2 * PI;
+import { TAU, add, mix, clamp, ease, out, quick, bump, keys, blink } from '../kit/motion.mjs';
+
+const { sin, cos, abs, min, max } = Math;
 
 const REST = { yaw: 0, roll: 0, spin: 0, bx: 0, by: 0, air: 0, bp: 0, br: 0, bt: 0, sq: 0, hp: -14, hy: 0, hr: 0, ep: 0, eL: 0, eR: 0, aL: [0, 0, 0, 0], aR: [0, 0, 0, 0], lL: [0, 0, 0], lR: [0, 0, 0], tb: 0, ts: 0, tc: 0, lid: 1, pL: 0, pR: 0, eye: 'def', mouth: 'def' };
 const P = (...o) => { const p = Object.assign({}, REST, ...o); for (const k of ['aL', 'aR']) p[k] = [0, 1, 2, 3].map((i) => p[k][i] || 0); return p; };
@@ -12,12 +14,6 @@ const MOOD = {
   cool: { eye: 'def', mouth: 'def' }, joy: { eye: 'def', mouth: 'open' }, happy: { eye: 'happy', mouth: 'def' }, glee: { eye: 'happy', mouth: 'open' },
   shock: { eye: 'wide', mouth: 'o' }, curious: { eye: 'wide', mouth: 'def' }, sleep: { eye: 'shut', mouth: 'def' }, yawn: { eye: 'shut', mouth: 'o' }, dizzy: { eye: 'dizzy', mouth: 'o' },
 };
-const add = (a, b) => { const o = { ...a }; for (const k in b) o[k] = Array.isArray(b[k]) ? a[k].map((v, i) => v + (b[k][i] || 0)) : typeof b[k] === 'string' ? b[k] : a[k] + b[k]; return o; };
-const mix = (a, b, t) => { const o = {}; for (const k in a) o[k] = Array.isArray(a[k]) ? a[k].map((v, i) => v + ((b[k][i] || 0) - v) * t) : typeof a[k] === 'string' ? (t < 0.5 ? a[k] : b[k]) : a[k] + (b[k] - a[k]) * t; return o; };
-const clamp = (t) => min(1, max(0, t)), ease = (t) => { t = clamp(t); return t * t * (3 - 2 * t); }, out = (t) => 1 - (1 - clamp(t)) ** 3, quick = (t) => clamp(t) ** 2;
-const bump = (t, a, b) => sin(PI * clamp((t - a) / (b - a)));
-const keys = (t, ...k) => { for (let i = 1; i < k.length; i++) if (t <= k[i][0]) return mix(k[i - 1][1], k[i][1], (k[i][2] || ease)((t - k[i - 1][0]) / (k[i][0] - k[i - 1][0]))); return k[k.length - 1][1]; };
-const blink = (t, ...at) => min(1, ...at.map((a) => max(0.05, abs(t - a) / 0.035)));
 
 // ---------------------------------------------------------------- postures
 const STAND = P();

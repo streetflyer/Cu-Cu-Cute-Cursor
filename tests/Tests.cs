@@ -200,6 +200,36 @@ namespace MeowCursor
                             Check(actor.B.Name!=action,"Ciko exits "+action);
                         }
                     }
+                    if (info.Id=="iora")
+                    {
+                        var evening=new Rig(5);
+                        evening.B.Use(cb.Clips);
+                        evening.S.Dark=true;
+                        evening.Type(1800);
+                        foreach (var action in new[]{"giggle","silly","idea","smelly","spooked"}) Check(evening.Saw(action),"Iora does "+action+" by herself");
+                        int night=0, day=0;
+                        for (int seed=0;seed<4;seed++) foreach (bool dark in new[]{true,false})
+                        {
+                            var hours=new Rig(seed+20);
+                            hours.B.Use(cb.Clips);
+                            hours.S.Dark=dark;
+                            hours.Type(1500);
+                            int times=hours.Seen.FindAll(n=>n=="spooked").Count;
+                            if (dark) night+=times; else day+=times;
+                        }
+                        Check(night>day,"Iora is spooked more often in the dark ("+night+" against "+day+")");
+                        foreach (var action in new[]{"wave","cheer","giggle","silly","idea","smelly","spooked"})
+                        {
+                            var actor=new Rig(7);
+                            actor.B.Use(cb.Clips);
+                            actor.Meet();
+                            actor.B.Ask(action);
+                            actor.Until(z=>z.B.Name==action,5);
+                            Check(actor.B.Name==action,"Iora performs "+action);
+                            actor.Wait(cb.Clips[action].Seconds+.25);
+                            Check(actor.B.Name!=action,"Iora exits "+action);
+                        }
+                    }
                     if (info.Id=="usagiGreen")
                     {
                         var swing = new Rig();
@@ -240,7 +270,7 @@ namespace MeowCursor
                     Check(hop < .16, info.Id + " moves smoothly, " + hop + " " + what);
                 }
                 // Verify Ditto Transform renders cleanly across all playable target characters
-                int wantTargets = Settings.IsPublic ? 10 : 11;
+                int wantTargets = Settings.IsPublic ? 11 : 12;
                 Check(CharacterInfo.DittoTargets.Length == wantTargets, "ditto has all " + wantTargets + " transform targets (" + CharacterInfo.DittoTargets.Length + ")");
                 foreach (var tid in CharacterInfo.DittoTargets)
                 {
@@ -255,7 +285,7 @@ namespace MeowCursor
                     Check(solid > 2000 && edge == 0, "ditto transformed as " + tid + " draws cleanly (" + solid + ", edge " + edge + ")");
                 }
                 // Verify Shading OFF (low-lag mode) renders cleanly without artifacts or cutoff
-                foreach (var sid in new[] { Settings.DefaultCharacter, "usagiGreen", "pikachu", "shin", "ciko", "ditto" })
+                foreach (var sid in new[] { Settings.DefaultCharacter, "usagiGreen", "pikachu", "shin", "ciko", "iora", "ditto" })
                 {
                     var sb = cast[sid]; var m = new Motion(sb); for (int i = 0; i < 20; i++) m.Preview(.05, "idle", 0, -.2, 0);
                     var coat = CharacterInfo.Find(sid).FixedCoat ?? Coat.Presets[0];

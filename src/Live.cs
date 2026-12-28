@@ -177,7 +177,7 @@ namespace MeowCursor
             "else if(m==41)c=vec3(23,18,22)/255.;else if(m==42)c=vec3(220,22,59)/255.;else if(m==43)c=vec3(125,66,33)/255.;"+
             "else if(m==44)c=vec3(255,234,73)/255.;else if(m==46)c=vec3(.51,.86,.91);"+
             "else if(m==49)c=vec3(241,178,199)/255.;else if(m==50)c=vec3(243,196,200)/255.;else if(m==51)c=vec3(207,76,86)/255.;"+
-            "else if(m==52)c=vec3(92,30,42)/255.;else if(m==53)c=vec3(233,132,144)/255.;else if(m==54)c=vec3(222,142,158)/255.;else if(m==55)c=vec3(.2,.17,.21);"+
+            "else if(m==52)c=vec3(92,30,42)/255.;else if(m==53)c=vec3(233,132,144)/255.;else if(m==54)c=vec3(222,142,158)/255.;else if(m==55)c=vec3(.2,.17,.21);else if(m==56)c=a0.xyz;"+
             "else if(m==48)c=mix(vec3(.19,.10,.07),base,smoothstep(.42,.61,a0.x));"+
             "else if(m==47){float z=a0.z-.045*a0.y;float stripe=min(abs(z-.26),abs(z-.346));"+
             "if(a0.z+.48*abs(a0.x)>1.092)c=vec3(.085,.07,.08);else if(a0.y>-.025&&stripe<.029*smoothstep(-.025,.22,a0.y))c=vec3(.46,.24,.12);}"+
@@ -256,8 +256,8 @@ namespace MeowCursor
         const string QuadV = "uniform float flip;out vec2 uv;void main(){uv=vec2(gl_VertexID&1,gl_VertexID>>1)*2.;gl_Position=vec4(uv.x*2.-1.,(uv.y*2.-1.)*flip,0,1);}";
         const string BlurF = "in vec2 uv;out vec4 o;uniform sampler2D t;uniform vec2 d;void main(){float s=0,n=0;for(int i=-9;i<=9;i++){float g=exp(-float(i*i)/18.);s+=g*texture(t,uv+d*float(i)).r;n+=g;}o=vec4(s/n);}";
         // u: art units -> texture coordinates;  ss: fine pixels per screen pixel;  inkRim: 1 draws Nagano warm-brown outline inside white sticker rim
-        // 3 (Ciko) is a charcoal outline that leaves the whiskers (material 55, alpha .6) as single hairs.
-        const string Ink = "vec3 line(){return inkRim==3?vec3(.2,.17,.21):inkRim==2?vec3(.03):vec3(.215,.135,.095);}float inkAt(vec2 q){float v=textureLod(cat,q,lod).a;return inkRim==3?clamp((v-.6)/.4,0.,1.):v;}float rimAt(vec2 q){float v=textureLod(cat,q,lod).a;return inkRim==3?min(1.,v/.6):v;}";
+        // 4 (Iora) is a soft plum outline. 3 (Ciko) is a charcoal outline that leaves the whiskers (material 55, alpha .6) as single hairs.
+        const string Ink = "vec3 line(){return inkRim==4?vec3(.42,.29,.39):inkRim==3?vec3(.2,.17,.21):inkRim==2?vec3(.03):vec3(.215,.135,.095);}float inkAt(vec2 q){float v=textureLod(cat,q,lod).a;return inkRim==3?clamp((v-.6)/.4,0.,1.):v;}float rimAt(vec2 q){float v=textureLod(cat,q,lod).a;return inkRim==3?min(1.,v/.6):v;}";
         const string MixF = "in vec2 uv;out vec4 o;uniform sampler2D cat,far,shade;uniform vec2 u,px;uniform int ss,inkRim;uniform float lod;" + Ink + "float L(vec3 c){return dot(c,vec3(.3,.59,.11));}" +
             "void main(){float a=0;vec3 c=vec3(0);float n=float(ss*ss),inner=1.;for(int i=0;i<8;i++){float t=float(i)*.785398;inner=min(inner,textureLod(cat,uv+u*.017*vec2(cos(t),sin(t)),lod).a);}" +
             "for(int y=0;y<ss;y++)for(int x=0;x<ss;x++){vec2 q=uv+(vec2(x,y)+.5-float(ss)*.5)*px;vec4 k=textureLod(cat,q,0.);if(k.a<.5)continue;float z=textureLod(far,q,0.).r,j=0.;" +
@@ -322,6 +322,7 @@ namespace MeowCursor
             else if (b.Id == "pikachu") { ex = .118f; ez = .662f; mz = .554f; mw = .076f; er = .0185f; sr = .0076f; lift = .013f; }
             else if (b.Id == "momonga") { ex = .130f; ez = .658f; mz = .562f; mw = .086f; er = .0185f; sr = .0076f; lift = .013f; }
             else if (b.Id == "ciko") { ex = .138f; ez = .668f; mz = .560f; mw = .092f; er = .0190f; sr = .0078f; lift = .013f; }
+            else if (b.Id == "iora") { ex = .096f; ez = .800f; mz = .728f; mw = .070f; er = .0170f; sr = .0070f; lift = .013f; }
             else if (b.Id == "shin") { ex = .112f; ez = .962f; mz = .842f; mw = .092f; er = .020f; sr = .0082f; lift = .016f; }
 
             var vlist = new List<float>(); var blist = new List<byte>(); var tlist = new List<int>();
@@ -476,7 +477,7 @@ namespace MeowCursor
             else { GL.glDisable(0xB71); GL.BindVao(empty); }
 
             GL.Active(0x84C0); GL.glBindTexture(0xDE1, tCat); GL.Mipmap(0xDE1);
-            int inkMode = coat.Id == "darkLink" ? 2 : body.Id == "ciko" ? 3 : body.InkRim ? 1 : 0;
+            int inkMode = coat.Id == "darkLink" ? 2 : body.Id == "ciko" ? 3 : body.Id == "iora" ? 4 : body.InkRim ? 1 : 0;
             float lod = (float)Math.Log(ss, 2);
             if (shading)
             {
