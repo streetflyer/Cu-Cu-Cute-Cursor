@@ -106,6 +106,11 @@ namespace MeowCursor
                     Item(menu.Items,settings.L("เต้นส่ายก้น","Hip dance"),false,delegate { overlay.Ask("hipdance"); });
                     Item(menu.Items,settings.L("เต้นโยก","Side step"),false,delegate { overlay.Ask("groove"); });
                 }
+                if (settings.Character=="ciko")
+                {
+                    Item(menu.Items,settings.L("โบกมือ","Wave"),false,delegate { overlay.Ask("wave"); });
+                    Item(menu.Items,settings.L("ชูสองแขน","Cheer"),false,delegate { overlay.Ask("cheer"); });
+                }
                 if (settings.Character.StartsWith("usagi")) Item(menu.Items, settings.L("เต้นอู้อูนานายะฮ่า!", "U-una-na dance!"), false, delegate { overlay.Ask("dance"); });
                 if (settings.Character == "ditto")
                 {

@@ -4,7 +4,7 @@
   const CFG = window.TTC_CONFIG || {};
   const { CatMotion, StickerViewport, loadModel, springStep, WRAP } = window.TTCEngine;
 
-  // All 11 tiles matching the desktop app ("cat" opens tribute overlay; never spawns on stage or cursor).
+  // All 12 tiles matching the desktop app ("cat" opens tribute overlay; never spawns on stage or cursor).
   const CHARACTERS = [
     { id: 'cat', name: 'Cat', playable: false },
     {
@@ -52,6 +52,11 @@
       id: 'shin', name: 'Shin-chan', playable: true, file: 'shin3d.bin', inkRim: true,
       action: 'hipdance', actionLabel: 'Hip Dance!', stageScale: 140,
       coat: { base: 0xF5B88A, mark: 0xD62835, mark2: 0xFFDA60, eye: 0x211B23, pattern: 0 }
+    },
+    {
+      id: 'ciko', name: 'Ciko', playable: true, file: 'ciko3d.bin', inkRim: true,
+      action: 'wave', actionLabel: 'Wave!', stageScale: 146,
+      coat: { base: 0xDDD1F1, mark: 0x9182BD, mark2: 0xFAF6FD, eye: 0x2A2433, pattern: 2 }
     },
     {
       id: 'ditto', name: 'Ditto', playable: true, file: 'ditto3d.bin', inkRim: true,

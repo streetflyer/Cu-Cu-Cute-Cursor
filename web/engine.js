@@ -348,6 +348,13 @@ void main(){
   else if(m==43) c=vec3(125.0,66.0,33.0)/255.0;
   else if(m==44) c=vec3(255.0,234.0,73.0)/255.0;
   else if(m==46) c=vec3(0.51,0.86,0.91);
+  else if(m==49) c=vec3(241.0,178.0,199.0)/255.0;
+  else if(m==50) c=vec3(243.0,196.0,200.0)/255.0;
+  else if(m==51) c=vec3(207.0,76.0,86.0)/255.0;
+  else if(m==52) c=vec3(92.0,30.0,42.0)/255.0;
+  else if(m==53) c=vec3(233.0,132.0,144.0)/255.0;
+  else if(m==54) c=vec3(222.0,142.0,158.0)/255.0;
+  else if(m==55) c=vec3(0.2,0.17,0.21);
   else if(m==48) c=mix(vec3(0.19,0.10,0.07), base, smoothstep(0.42,0.61,a0.x));
   else if(m==47){
     float zz=a0.z-0.045*a0.y;
@@ -387,7 +394,7 @@ void main(){
 precision highp float;
 precision highp int;
 ` + PAINT_CORE + `
-  o = vec4(c, 1.0);
+  o = vec4(c, m==55 ? 0.6 : 1.0);
   zOut = encFar(far);
 }`;
 
@@ -473,6 +480,9 @@ in vec2 uv; out vec4 o;
 uniform sampler2D cat, farTex, shade;
 uniform vec2 u, px; uniform int ss, inkRim, useShade; uniform float lod;
 float L(vec3 c){ return dot(c, vec3(0.3,0.59,0.11)); }
+// inkRim 3 (Ciko) is a charcoal outline that leaves the whiskers (material 55, alpha 0.6) as single hairs.
+float inkAt(vec2 q){ float v=textureLod(cat, q, lod).a; return inkRim==3 ? clamp((v-0.6)/0.4, 0.0, 1.0) : v; }
+float rimAt(vec2 q){ float v=textureLod(cat, q, lod).a; return inkRim==3 ? min(1.0, v/0.6) : v; }
 float decFar(vec4 e){ return e.z>0.5 ? 100.0 : (e.x+e.y/255.0)*6.0-3.0; }
 void main(){
   float a=0.0; vec3 c=vec3(0.0); float n=float(ss*ss), inner=1.0;
@@ -480,7 +490,7 @@ void main(){
     float t=float(i)*0.7853982;
     inner=min(inner, textureLod(cat, uv+u*0.017*vec2(cos(t),sin(t)), lod).a);
   }
-  vec3 edgeCol = inkRim>0 ? (inkRim==2 ? vec3(0.03) : vec3(0.215,0.135,0.095)) : vec3(0.0);
+  vec3 edgeCol = inkRim>0 ? (inkRim==3 ? vec3(0.2,0.17,0.21) : inkRim==2 ? vec3(0.03) : vec3(0.215,0.135,0.095)) : vec3(0.0);
   for(int y=0;y<ss;y++) for(int x=0;x<ss;x++){
     vec2 q=uv+(vec2(float(x),float(y))+0.5-float(ss)*0.5)*px;
     vec4 k=textureLod(cat,q,0.0);
@@ -505,11 +515,11 @@ void main(){
   for(int i=0;i<36;i++){
     float t=float(i)*0.1745329;
     vec2 v=vec2(cos(t),sin(t))*u;
-    rim=max(rim, textureLod(cat, uv+v*rr, lod).a);
-    if((i&3)==0) rim=max(rim, textureLod(cat, uv+v*(rr*0.55), lod).a);
+    rim=max(rim, rimAt(uv+v*rr));
+    if((i&3)==0) rim=max(rim, rimAt(uv+v*(rr*0.55)));
     if(inkRim>0){
-      ink=max(ink, textureLod(cat, uv+v*0.0205, lod).a);
-      if((i&3)==0) ink=max(ink, textureLod(cat, uv+v*0.0105, lod).a);
+      ink=max(ink, inkAt(uv+v*0.0205));
+      if((i&3)==0) ink=max(ink, inkAt(uv+v*0.0105));
     }
   }
   float sh = useShade==1 ? texture(shade, uv).r*0.24 : 0.0;
@@ -550,6 +560,7 @@ void main(){
     else if (body.id === 'rowlet') { ex = 0.138; ez = 0.618; mz = 0.532; mw = 0.098; er = 0.0185; sr = 0.0076; lift = 0.013; }
     else if (body.id === 'pikachu') { ex = 0.118; ez = 0.662; mz = 0.554; mw = 0.076; er = 0.0185; sr = 0.0076; lift = 0.013; }
     else if (body.id === 'momonga') { ex = 0.130; ez = 0.658; mz = 0.562; mw = 0.086; er = 0.0185; sr = 0.0076; lift = 0.013; }
+    else if (body.id === 'ciko') { ex = 0.138; ez = 0.668; mz = 0.560; mw = 0.092; er = 0.0190; sr = 0.0078; lift = 0.013; }
     else if (body.id === 'shin') { ex = 0.112; ez = 0.962; mz = 0.842; mw = 0.092; er = 0.020; sr = 0.0082; lift = 0.016; }
 
     const ftris = [];
@@ -858,7 +869,7 @@ void main(){
       gl.uniform2f(this.uMix.u, unit / w, unit / h);
       gl.uniform2f(this.uMix.px, 1 / (w * this.ss), 1 / (h * this.ss));
       gl.uniform1i(this.uMix.ss, this.ss);
-      gl.uniform1i(this.uMix.inkRim, coat.dark ? 2 : body.inkRim ? 1 : 0);
+      gl.uniform1i(this.uMix.inkRim, coat.dark ? 2 : body.id === 'ciko' ? 3 : body.inkRim ? 1 : 0);
       gl.uniform1i(this.uMix.useShade, shading ? 1 : 0);
       gl.uniform1f(this.uMix.lod, Math.log2(this.ss));
 

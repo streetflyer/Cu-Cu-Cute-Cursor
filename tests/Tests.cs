@@ -182,6 +182,24 @@ namespace MeowCursor
                             Check(actor.B.Name!=action,"Shin recovers from "+action);
                         }
                     }
+                    if (info.Id=="ciko")
+                    {
+                        var idleActor=new Rig(5);
+                        idleActor.B.Use(cb.Clips);
+                        idleActor.Type(1800);
+                        Check(idleActor.Saw("wave") && idleActor.Saw("cheer"),"Ciko waves and cheers spontaneously");
+                        foreach (var action in new[]{"wave","cheer"})
+                        {
+                            var actor=new Rig(7);
+                            actor.B.Use(cb.Clips);
+                            actor.Meet();
+                            actor.B.Ask(action);
+                            actor.Until(z=>z.B.Name==action,2);
+                            Check(actor.B.Name==action,"Ciko performs "+action);
+                            actor.Wait(cb.Clips[action].Seconds+.25);
+                            Check(actor.B.Name!=action,"Ciko exits "+action);
+                        }
+                    }
                     if (info.Id=="usagiGreen")
                     {
                         var swing = new Rig();
@@ -222,7 +240,7 @@ namespace MeowCursor
                     Check(hop < .16, info.Id + " moves smoothly, " + hop + " " + what);
                 }
                 // Verify Ditto Transform renders cleanly across all playable target characters
-                int wantTargets = Settings.IsPublic ? 9 : 10;
+                int wantTargets = Settings.IsPublic ? 10 : 11;
                 Check(CharacterInfo.DittoTargets.Length == wantTargets, "ditto has all " + wantTargets + " transform targets (" + CharacterInfo.DittoTargets.Length + ")");
                 foreach (var tid in CharacterInfo.DittoTargets)
                 {
@@ -237,7 +255,7 @@ namespace MeowCursor
                     Check(solid > 2000 && edge == 0, "ditto transformed as " + tid + " draws cleanly (" + solid + ", edge " + edge + ")");
                 }
                 // Verify Shading OFF (low-lag mode) renders cleanly without artifacts or cutoff
-                foreach (var sid in new[] { Settings.DefaultCharacter, "usagiGreen", "pikachu", "shin", "ditto" })
+                foreach (var sid in new[] { Settings.DefaultCharacter, "usagiGreen", "pikachu", "shin", "ciko", "ditto" })
                 {
                     var sb = cast[sid]; var m = new Motion(sb); for (int i = 0; i < 20; i++) m.Preview(.05, "idle", 0, -.2, 0);
                     var coat = CharacterInfo.Find(sid).FixedCoat ?? Coat.Presets[0];

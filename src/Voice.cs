@@ -24,7 +24,7 @@ namespace MeowCursor
         public IEnumerable<string> Names { get { return sounds.Keys; } }
         /// <summary>0 is silent, 100 is loud.</summary>
         public int Level { set { lock (gate) { if (level == value) return; level = value; Monitor.Pulse(gate); } } }
-        public string Character { set { string v = value == "usagiGreen" ? "usagi" : value ?? "cat"; lock (gate) { if (character == v) return; character = v; Monitor.Pulse(gate); } } }
+        public string Character { set { string v = value == "usagiGreen" ? "usagi" : value == "ciko" ? "cat" : value ?? "cat"; lock (gate) { if (character == v) return; character = v; Monitor.Pulse(gate); } } }
         public void Play(string name) { lock (gate) { if (level > 0) { next = name; Monitor.Pulse(gate); } } }
         public void Purr(bool on) { lock (gate) { if (purr != on) { purr = on; Monitor.Pulse(gate); } } }
         public void Start() { new Thread(Run) { IsBackground = true, Name = "voice" }.Start(); }

@@ -176,6 +176,8 @@ namespace MeowCursor
             "else if(m==33)c=vec3(.114,.094,.125);else if(m==34)c=vec3(.855,.12,.177);else if(m==35)c=vec3(1.,.843,.34);else if(m==36)c=vec3(.47,.122,.15);else if(m==37)c=vec3(1.,.625,.485);" +
             "else if(m==41)c=vec3(23,18,22)/255.;else if(m==42)c=vec3(220,22,59)/255.;else if(m==43)c=vec3(125,66,33)/255.;"+
             "else if(m==44)c=vec3(255,234,73)/255.;else if(m==46)c=vec3(.51,.86,.91);"+
+            "else if(m==49)c=vec3(241,178,199)/255.;else if(m==50)c=vec3(243,196,200)/255.;else if(m==51)c=vec3(207,76,86)/255.;"+
+            "else if(m==52)c=vec3(92,30,42)/255.;else if(m==53)c=vec3(233,132,144)/255.;else if(m==54)c=vec3(222,142,158)/255.;else if(m==55)c=vec3(.2,.17,.21);"+
             "else if(m==48)c=mix(vec3(.19,.10,.07),base,smoothstep(.42,.61,a0.x));"+
             "else if(m==47){float z=a0.z-.045*a0.y;float stripe=min(abs(z-.26),abs(z-.346));"+
             "if(a0.z+.48*abs(a0.x)>1.092)c=vec3(.085,.07,.08);else if(a0.y>-.025&&stripe<.029*smoothstep(-.025,.22,a0.y))c=vec3(.46,.24,.12);}"+
@@ -192,7 +194,7 @@ namespace MeowCursor
             "else if(m==27||m==30)c=vec3(.255,.29,.305);"+
             "else if(m==31)c=vec3(.61,.18,.25);else c=base;}"+
             "if(shading==1&&m!=38&&pattern==0&&a0.w>.5)c=clamp(c*(1.+a0.x)+max(a0.x,0.)*.25,0.,1.);";
-        const string Finish = "o=vec4(c,1);z=far;}";
+        const string Finish = "o=vec4(c,m==55?.6:1.);z=far;}";
         const string CatF = Paint + Finish;
 
         // Project a lip outline onto visible cheek pixels. Head-space direction
@@ -254,25 +256,27 @@ namespace MeowCursor
         const string QuadV = "uniform float flip;out vec2 uv;void main(){uv=vec2(gl_VertexID&1,gl_VertexID>>1)*2.;gl_Position=vec4(uv.x*2.-1.,(uv.y*2.-1.)*flip,0,1);}";
         const string BlurF = "in vec2 uv;out vec4 o;uniform sampler2D t;uniform vec2 d;void main(){float s=0,n=0;for(int i=-9;i<=9;i++){float g=exp(-float(i*i)/18.);s+=g*texture(t,uv+d*float(i)).r;n+=g;}o=vec4(s/n);}";
         // u: art units -> texture coordinates;  ss: fine pixels per screen pixel;  inkRim: 1 draws Nagano warm-brown outline inside white sticker rim
-        const string MixF = "in vec2 uv;out vec4 o;uniform sampler2D cat,far,shade;uniform vec2 u,px;uniform int ss,inkRim;uniform float lod;float L(vec3 c){return dot(c,vec3(.3,.59,.11));}" +
+        // 3 (Ciko) is a charcoal outline that leaves the whiskers (material 55, alpha .6) as single hairs.
+        const string Ink = "vec3 line(){return inkRim==3?vec3(.2,.17,.21):inkRim==2?vec3(.03):vec3(.215,.135,.095);}float inkAt(vec2 q){float v=textureLod(cat,q,lod).a;return inkRim==3?clamp((v-.6)/.4,0.,1.):v;}float rimAt(vec2 q){float v=textureLod(cat,q,lod).a;return inkRim==3?min(1.,v/.6):v;}";
+        const string MixF = "in vec2 uv;out vec4 o;uniform sampler2D cat,far,shade;uniform vec2 u,px;uniform int ss,inkRim;uniform float lod;" + Ink + "float L(vec3 c){return dot(c,vec3(.3,.59,.11));}" +
             "void main(){float a=0;vec3 c=vec3(0);float n=float(ss*ss),inner=1.;for(int i=0;i<8;i++){float t=float(i)*.785398;inner=min(inner,textureLod(cat,uv+u*.017*vec2(cos(t),sin(t)),lod).a);}" +
             "for(int y=0;y<ss;y++)for(int x=0;x<ss;x++){vec2 q=uv+(vec2(x,y)+.5-float(ss)*.5)*px;vec4 k=textureLod(cat,q,0.);if(k.a<.5)continue;float z=textureLod(far,q,0.).r,j=0.;" +
-            "if(inner>.01)for(int i=0;i<12;i++){float t=float(i)*.523599;float w=textureLod(far,q+u*.0085*vec2(cos(t),sin(t)),0.).r;if(w<50.)j=max(j,w-z);}float s=smoothstep(.035,.10,j)*inner;vec3 e=inkRim>0?(inkRim==2?vec3(.03):vec3(.215,.135,.095)):(L(k.rgb)<.25?k.rgb+.169:k.rgb*.72);c+=mix(k.rgb,e,s);a+=1.;}" +
+            "if(inner>.01)for(int i=0;i<12;i++){float t=float(i)*.523599;float w=textureLod(far,q+u*.0085*vec2(cos(t),sin(t)),0.).r;if(w<50.)j=max(j,w-z);}float s=smoothstep(.035,.10,j)*inner;vec3 e=inkRim>0?line():(L(k.rgb)<.25?k.rgb+.169:k.rgb*.72);c+=mix(k.rgb,e,s);a+=1.;}" +
             "if(a>0.)c/=a;a/=n;float rim=a,ink=a;float rr=inkRim>0?.048:.0352;" +
-            "for(int i=0;i<40;i++){float t=float(i)*.15708;vec2 v=vec2(cos(t),sin(t))*u;rim=max(rim,textureLod(cat,uv+v*rr,lod).a);if((i&3)==0)rim=max(rim,textureLod(cat,uv+v*(rr*.55),lod).a);if(inkRim>0){ink=max(ink,textureLod(cat,uv+v*.0205,lod).a);if((i&3)==0)ink=max(ink,textureLod(cat,uv+v*.0105,lod).a);}}" +
+            "for(int i=0;i<40;i++){float t=float(i)*.15708;vec2 v=vec2(cos(t),sin(t))*u;rim=max(rim,rimAt(uv+v*rr));if((i&3)==0)rim=max(rim,rimAt(uv+v*(rr*.55)));if(inkRim>0){ink=max(ink,inkAt(uv+v*.0205));if((i&3)==0)ink=max(ink,inkAt(uv+v*.0105));}}" +
             "float sh=texture(shade,uv).r*.26;vec3 r=vec3(.21,.19,.185)*sh*(1.-rim)+vec3(1)*rim;float al=sh+rim*(1.-sh);" +
-            "if(inkRim>0){r=r*(1.-ink)+(inkRim==2?vec3(.03):vec3(.215,.135,.095))*ink;al=al*(1.-ink)+ink;}" +
+            "if(inkRim>0){r=r*(1.-ink)+line()*ink;al=al*(1.-ink)+ink;}" +
             "o=vec4(r*(1.-a)+c*a,al*(1.-a)+a);}";
 
-        const string MixFastF = "in vec2 uv;out vec4 o;uniform sampler2D cat,far;uniform vec2 u,px;uniform int ss,inkRim;uniform float lod;float L(vec3 c){return dot(c,vec3(.3,.59,.11));}" +
+        const string MixFastF = "in vec2 uv;out vec4 o;uniform sampler2D cat,far;uniform vec2 u,px;uniform int ss,inkRim;uniform float lod;" + Ink + "float L(vec3 c){return dot(c,vec3(.3,.59,.11));}" +
             "void main(){float a=0;vec3 c=vec3(0);float n=float(ss*ss);" +
             "for(int y=0;y<ss;y++)for(int x=0;x<ss;x++){vec2 q=uv+(vec2(x,y)+.5-float(ss)*.5)*px;vec4 k=textureLod(cat,q,0.);if(k.a<.5)continue;c+=k.rgb;a+=1.;}" +
             "if(a>0.)c/=a;a/=n;" +
-            "if(a>.5){float z=textureLod(far,uv,0.).r,j=0.,inner=1.;for(int i=0;i<8;i++){float t=float(i)*.785398;vec2 d=vec2(cos(t),sin(t))*u;inner=min(inner,textureLod(cat,uv+d*.017,lod).a);float w=textureLod(far,uv+d*.0085,0.).r;if(w<50.)j=max(j,w-z);}float s=smoothstep(.04,.11,j)*inner;vec3 e=inkRim>0?(inkRim==2?vec3(.03):vec3(.215,.135,.095)):(L(c)<.25?c+.169:c*.72);c=mix(c,e,s);}" +
+            "if(a>.5){float z=textureLod(far,uv,0.).r,j=0.,inner=1.;for(int i=0;i<8;i++){float t=float(i)*.785398;vec2 d=vec2(cos(t),sin(t))*u;inner=min(inner,textureLod(cat,uv+d*.017,lod).a);float w=textureLod(far,uv+d*.0085,0.).r;if(w<50.)j=max(j,w-z);}float s=smoothstep(.04,.11,j)*inner;vec3 e=inkRim>0?line():(L(c)<.25?c+.169:c*.72);c=mix(c,e,s);}" +
             "float rim=a,ink=a;float rr=inkRim>0?.048:.0352;" +
-            "for(int i=0;i<16;i++){float t=float(i)*.392699;vec2 v=vec2(cos(t),sin(t))*u;rim=max(rim,textureLod(cat,uv+v*rr,lod).a);if(inkRim>0)ink=max(ink,textureLod(cat,uv+v*.0205,lod).a);}" +
+            "for(int i=0;i<16;i++){float t=float(i)*.392699;vec2 v=vec2(cos(t),sin(t))*u;rim=max(rim,rimAt(uv+v*rr));if(inkRim>0)ink=max(ink,inkAt(uv+v*.0205));}" +
             "vec3 r=vec3(1)*rim;float al=rim;" +
-            "if(inkRim>0){r=r*(1.-ink)+(inkRim==2?vec3(.03):vec3(.215,.135,.095))*ink;al=al*(1.-ink)+ink;}" +
+            "if(inkRim>0){r=r*(1.-ink)+line()*ink;al=al*(1.-ink)+ink;}" +
             "o=vec4(r*(1.-a)+c*a,al*(1.-a)+a);}";
 
         static readonly float[] Zero4 = { 0f, 0f, 0f, 0f }, FarClear = { 100f, 0f, 0f, 0f };
@@ -317,6 +321,7 @@ namespace MeowCursor
             else if (b.Id == "rowlet") { ex = .138f; ez = .618f; mz = .532f; mw = .098f; er = .0185f; sr = .0076f; lift = .013f; }
             else if (b.Id == "pikachu") { ex = .118f; ez = .662f; mz = .554f; mw = .076f; er = .0185f; sr = .0076f; lift = .013f; }
             else if (b.Id == "momonga") { ex = .130f; ez = .658f; mz = .562f; mw = .086f; er = .0185f; sr = .0076f; lift = .013f; }
+            else if (b.Id == "ciko") { ex = .138f; ez = .668f; mz = .560f; mw = .092f; er = .0190f; sr = .0078f; lift = .013f; }
             else if (b.Id == "shin") { ex = .112f; ez = .962f; mz = .842f; mw = .092f; er = .020f; sr = .0082f; lift = .016f; }
 
             var vlist = new List<float>(); var blist = new List<byte>(); var tlist = new List<int>();
@@ -471,7 +476,7 @@ namespace MeowCursor
             else { GL.glDisable(0xB71); GL.BindVao(empty); }
 
             GL.Active(0x84C0); GL.glBindTexture(0xDE1, tCat); GL.Mipmap(0xDE1);
-            int inkMode = coat.Id == "darkLink" ? 2 : body.InkRim ? 1 : 0;
+            int inkMode = coat.Id == "darkLink" ? 2 : body.Id == "ciko" ? 3 : body.InkRim ? 1 : 0;
             float lod = (float)Math.Log(ss, 2);
             if (shading)
             {

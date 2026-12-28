@@ -86,6 +86,10 @@ namespace MeowCursor
                 new Coat("shin", "ชินจัง", "Shin-chan", Pattern.Solid, 0xF5B88A, 0xD62835, 0xFFDA60, 0x211B23, false),
                 "เดินโยกไหล่ วิ่งยกเข่า คลิกซ้ายเพื่อโบกมือ หรือเลือกท่าโพสในหน้าท่าทาง",
                 "Bouncy steps and high knees. Left click nearby to wave, or choose a pose."),
+            new CharacterInfo("ciko", "ซิโกะ", "Ciko", "ciko3d.bin", true,
+                new Coat("ciko", "ซิโกะ", "Ciko", Pattern.Calico, 0xDDD1F1, 0x9182BD, 0xFAF6FD, 0x2A2433, false),
+                "แมวม่วงหน้านิ่งผูกโบว์แดง เดินสองขา ย่องสี่ขา คลิกขวาที่ไอคอนเพื่อให้โบกมือหรือชูสองแขน",
+                "Cool lilac cat in a red bow tie. Walks tall, stalks on all fours, waves and cheers."),
             new CharacterInfo("ditto", "เมตามอน", "Ditto", "ditto3d.bin", true,
                 new Coat("ditto", "เมตามอน", "Ditto", Pattern.Solid, 0xB68EE4, 0x986FD0, 0xF18377, 0x342118, false),
                 "เยลลี่ม่วงเด้งดึ๋งสไตล์ Pokopia แปลงร่างเป็นตัวละครอื่นที่ติ๊กเลือกไว้ได้ แต่ยังเป็นหน้าเมตามอน •‿•",
@@ -93,9 +97,9 @@ namespace MeowCursor
         };
 
 #if PUBLIC_RELEASE
-        public static readonly string[] DittoTargets = { "chiikawa", "hachiware", "usagi", "usagiGreen", "nyaoha", "rowlet", "pikachu", "momonga", "shin" };
+        public static readonly string[] DittoTargets = { "chiikawa", "hachiware", "usagi", "usagiGreen", "nyaoha", "rowlet", "pikachu", "momonga", "shin", "ciko" };
 #else
-        public static readonly string[] DittoTargets = { "cat", "chiikawa", "hachiware", "usagi", "usagiGreen", "nyaoha", "rowlet", "pikachu", "momonga", "shin" };
+        public static readonly string[] DittoTargets = { "cat", "chiikawa", "hachiware", "usagi", "usagiGreen", "nyaoha", "rowlet", "pikachu", "momonga", "shin", "ciko" };
 #endif
 
         public static CharacterInfo Find(string id)

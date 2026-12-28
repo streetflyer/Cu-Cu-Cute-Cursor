@@ -1,5 +1,5 @@
 # Builds dist\TheThingCursor.exe with the C# compiler that ships inside Windows. Nothing to install.
-#   .\build.ps1          the full private app (all 11 characters)
+#   .\build.ps1          the full private app (all 12 characters)
 #   .\build.ps1 -Public  the public fan-made build (no Cat asset; redirects Cat clicks to catcursor.space) -> dist\public\TheThingCursor.exe
 #   .\build.ps1 -Test    also builds and runs the tests
 #   .\build.ps1 -Tools   also builds Tools.exe and LiveCheck.exe
@@ -22,7 +22,7 @@ $resources += @(
     "/resource:$root\assets\hachiware3d.bin,hachiware3d.bin", "/resource:$root\assets\usagiGreen3d.bin,usagiGreen3d.bin", "/resource:$root\assets\usagi3d.bin,usagi3d.bin",
     "/resource:$root\assets\nyaoha3d.bin,nyaoha3d.bin", "/resource:$root\assets\rowlet3d.bin,rowlet3d.bin",
     "/resource:$root\assets\pikachu3d.bin,pikachu3d.bin",
-    "/resource:$root\assets\momonga3d.bin,momonga3d.bin", "/resource:$root\assets\shin3d.bin,shin3d.bin", "/resource:$root\assets\ditto3d.bin,ditto3d.bin",
+    "/resource:$root\assets\momonga3d.bin,momonga3d.bin", "/resource:$root\assets\shin3d.bin,shin3d.bin", "/resource:$root\assets\ciko3d.bin,ciko3d.bin", "/resource:$root\assets\ditto3d.bin,ditto3d.bin",
     "/resource:$root\assets\momonga-iyada.wav,momonga-iyada.wav",
     "/resource:$root\assets\voice.bin,voice.bin", "/resource:$root\assets\app.ico,app.ico", "/resource:$root\src\MainWindow.xaml,MainWindow.xaml")
 $defines = if ($isPublic) { @('/define:PUBLIC_RELEASE') } else { @() }

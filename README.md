@@ -21,6 +21,7 @@ A fan-made 3D sticker desktop buddy app for **Windows 10 & 11** + a real-time **
 | **Pikachu** | Pika steps & bouncing Poké Ball dance |
 | **Momonga** | Fluffy 6-bone tail, `iya yada yada` wiggle + voice, startled, peace signs & cry |
 | **Shin-chan** | Continuous scroll-wheel somersaults, Hip Dance, hero pose & wave |
+| **Ciko** | Cool lilac cat in a red bow tie: walks tall, stalks on all fours, waves a paw & cheers |
 | **Ditto (Metamon)** | Pokopia jelly that transforms into any checked buddy while keeping Ditto's `• ‿ •` face |
 
 > **Looking for the classic Cat?** The original Cat is intentionally excluded from this repository and build. Clicking the **Cat (Original ↗)** tile redirects to [catcursor.space](https://www.catcursor.space/) so you can support **Bitan Paul** ([@bitan_builds](https://x.com/bitan_builds)).
@@ -43,10 +44,10 @@ A fan-made 3D sticker desktop buddy app for **Windows 10 & 11** + a real-time **
 Pure C# 5 on **.NET Framework 4.8** — compiles directly with Windows' built-in `csc.exe` (zero SDKs or NuGet packages required):
 
 ```powershell
-# Build TheThingCursor.exe (10 buddies, Cat excluded -> Cat tile links to catcursor.space)
+# Build TheThingCursor.exe (11 buddies, Cat excluded -> Cat tile links to catcursor.space)
 .\build.ps1
 
-# Run automated test suite (behaviour, 100 Hz smoothness, all 10 buddies, Ditto transforms, Shading)
+# Run automated test suite (behaviour, 100 Hz smoothness, all 11 buddies, Ditto transforms, Shading)
 .\build.ps1 -Test
 
 # Build helper tools (Tools.exe, LiveCheck.exe)
@@ -67,6 +68,7 @@ Pure C# 5 on **.NET Framework 4.8** — compiles directly with Windows' built-in
 | `src/Program.cs`, `src/Settings.cs` | Single-instance launcher, tray menu, `PUBLIC_RELEASE` config & INI persistence |
 | `src/Toys.cs`, `src/Voice.cs`, `src/Fx.cs`, `src/Pointer.cs` | Toys, embedded audio playback, particle effects & red laser pointer |
 | `web/` | Zero-dependency static WebGL2 Bento showcase (deploy directly to Cloudflare Pages) |
+| `art/ciko/` | Ciko, built with plain Node and no Blender: shape (`model.mjs`), movements (`poses.mjs`). Run `node art/ciko/build.mjs` |
 | `art/` | Blender `.blend` models & Python build/export scripts |
 | `assets/` | Compressed `CAT3` 3D models (`*3d.bin`), sound banks (`voice.bin`, `momonga-iyada.wav`) & Usagi • Link icon (`app.ico`) |
 | `tests/` | Automated C# tests (`Tests.cs`, `Tools.cs`, `LiveCheck.cs`) & Python model checks (`check_*.py`) |

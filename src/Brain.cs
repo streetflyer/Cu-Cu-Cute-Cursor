@@ -132,7 +132,7 @@ namespace MeowCursor
             if ((what=="pikadance" || what=="pokeball" || what=="iyada" || (what=="startle" && anims.ContainsKey("iyada")) || what=="please" || what=="cry") && anims.ContainsKey(what))
             { Start("tap",DisplayPose(what,true)); return; }
             if (what=="hipdance" && anims.ContainsKey(what)) { Start("tap",HipDance()); return; }
-            if ((what=="wave" || what=="victory" || what=="hero" || what=="groove") && anims.ContainsKey(what))
+            if ((what=="wave" || what=="victory" || what=="hero" || what=="groove" || what=="cheer") && anims.ContainsKey(what))
             { Start("tap", Tap(what)); return; }
             if (what == "dance" && anims.ContainsKey("dance")) { Start("dance", Dance()); return; }
             if (Enum.TryParse(what, out t)) { Toy = null; Start(what.ToLowerInvariant(), Play(t)); }
@@ -151,6 +151,7 @@ namespace MeowCursor
             if (anims.ContainsKey("pikadance")) { add("pikadance",5); add("pokeball",5); }
             if (anims.ContainsKey("iyada")) { add("iyada",7); add("please",6); add("cry",4); }
             if (anims.ContainsKey("hero")) { add("wave",6); add("hero",6); add("victory",5); add("groove",6); add("hipdance",5); }
+            if (anims.ContainsKey("cheer")) { add("wave",7); add("cheer",6); }
             if (s.Toys && Toy == null && toyWait < 0) { add("yarn", 11); add("mouse", 9); add("butterfly", 9); add("box", 9); add("cushion", 7); }
             double sum = 0, r; foreach (var p in list) sum += p.Value; r = rnd.NextDouble() * sum; string pick = list[list.Count - 1].Key;
             foreach (var p in list) if ((r -= p.Value) < 0) { pick = p.Key; break; }
@@ -180,7 +181,7 @@ namespace MeowCursor
                 case "hunt": return Hunt();
                 case "pikadance": case "pokeball": case "iyada": case "please": case "cry": return DisplayPose(n,false);
                 case "hipdance": return HipDance();
-                case "wave": case "hero": case "victory": case "groove": return Tap(n);
+                case "wave": case "hero": case "victory": case "groove": case "cheer": return Tap(n);
                 case "dance": return Dance();
                 default: return Play((Toy)Enum.Parse(typeof(Toy), n, true));
             }
