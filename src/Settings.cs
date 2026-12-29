@@ -134,7 +134,7 @@ namespace MeowCursor
 
         public bool DarkLink;
         static readonly Coat Shadow = new Coat("darkLink","ดาร์กลิงก์","Dark Link",Pattern.Calico,0x4B5458,0x41494D,0x121418,0xFF243B,false);
-        public bool Enabled = true, Toys = true, Sound = true, Laser = true, HideFullscreen = true, Shading = true, Thai = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "th";
+        public bool Enabled = true, Toys = true, Sound = true, Laser = true, HideFullscreen = true, AvoidText = true, Shading = true, Thai = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "th";
         public int Volume = 50;                       // of her voice, 0-100
         public int Size = 88;                         // height of a standing cat in px at 100% scaling
         public string Character = DefaultCharacter;
@@ -156,7 +156,7 @@ namespace MeowCursor
             var df = new List<string>();
             foreach (var id in CharacterInfo.DittoTargets) if (DittoForms.Contains(id)) df.Add(id);
             return string.Join("\r\n", new[] {
-                "darkLink=" + DarkLink, "enabled=" + Enabled, "toys=" + Toys, "sound=" + Sound, "volume=" + Volume, "laser=" + Laser, "hideFullscreen=" + HideFullscreen, "shading=" + Shading, "thai=" + Thai, "size=" + Size,
+                "darkLink=" + DarkLink, "enabled=" + Enabled, "toys=" + Toys, "sound=" + Sound, "volume=" + Volume, "laser=" + Laser, "hideFullscreen=" + HideFullscreen, "avoidText=" + AvoidText, "shading=" + Shading, "thai=" + Thai, "size=" + Size,
                 "character=" + Character, "dittoForms=" + string.Join(",", df.ToArray()),
                 "coat=" + Coat.Id, "pattern=" + Coat.Pattern, "base=" + Coat.Base.ToString("X6"), "mark=" + Coat.Mark.ToString("X6"),
                 "mark2=" + Coat.Mark2.ToString("X6"), "eye=" + Coat.Eye.ToString("X6"), "white=" + Coat.White });
@@ -173,6 +173,7 @@ namespace MeowCursor
                 if (i > 0) d[line.Substring(0, i).Trim()] = line.Substring(i + 1).Trim();
             }
             Bool(d, "darkLink", ref s.DarkLink); Bool(d, "enabled", ref s.Enabled); Bool(d, "toys", ref s.Toys); Bool(d, "sound", ref s.Sound); Bool(d, "laser", ref s.Laser);
+            Bool(d, "avoidText", ref s.AvoidText);
             Bool(d, "hideFullscreen", ref s.HideFullscreen); Bool(d, "shading", ref s.Shading); Bool(d, "thai", ref s.Thai); Bool(d, "white", ref s.Coat.White);
             string v; int n; Pattern p;
             if (d.TryGetValue("size", out v) && int.TryParse(v, out n)) s.Size = Math.Max(MinSize, Math.Min(MaxSize, n));

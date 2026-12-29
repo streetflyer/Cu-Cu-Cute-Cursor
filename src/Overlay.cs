@@ -37,6 +37,14 @@ namespace MeowCursor
             else if (nx != px || ny != py) Native.SetWindowPos(Hwnd, IntPtr.Zero, nx, ny, 0, 0, 0x1 | 0x4 | 0x10 | 0x400);
             px = nx; py = ny; if (!shown) { Native.ShowWindow(Hwnd, 8); shown = true; }
         }
+        /// <summary>The part of the screen that anything is painted on, to within two pixels.</summary>
+        public RECT Ink()
+        {
+            if (!shown || Canvas == null) return new RECT(); int t = 0, b = h - 1, l = 0, r = w - 1;
+            while (t < h && !Any(0, w, t, true)) t += 2; if (t >= h) return new RECT(); while (b > t && !Any(0, w, b, true)) b -= 2; while (l < w && !Any(t, b + 1, l, false)) l += 2; while (r > l && !Any(t, b + 1, r, false)) r -= 2;
+            return new RECT { L = px + l - 2, T = py + t - 2, R = px + r + 3, B = py + b + 3 };
+        }
+        bool Any(int from, int to, int at, bool row) { for (int i = from; i < to; i += 2) if (Marshal.ReadInt32(bits, (row ? at * w + i : i * w + at) * 4) != 0) return true; return false; }
         public void Hide() { if (shown) { Native.ShowWindow(Hwnd, 0); shown = false; } }
         void Free() { if (Canvas == null) return; Gfx.Dispose(); Canvas.Dispose(); Canvas = null; Native.SelectObject(dc, old); Native.DeleteObject(dib); Native.DeleteDC(dc); px = int.MinValue; }
         public void Dispose() { if (Hwnd != IntPtr.Zero) Native.DestroyWindow(Hwnd); Free(); }
@@ -68,7 +76,7 @@ namespace MeowCursor
         const int WS_EX = 0x80000 | 0x20 | 0x8 | 0x80 | 0x08000000;     // layered, transparent to clicks, topmost, no taskbar button, never active
         const uint WM_INPUT = 0xFF, WM_HOTKEY = 0x312;
 
-        readonly Dictionary<string, Body> cast; Body body; readonly Motion motion; Studio studio; readonly Brain brain; readonly VolumeWatch volume = new VolumeWatch();
+        readonly Dictionary<string, Body> cast; Body body; readonly Motion motion; Studio studio; readonly Brain brain; readonly VolumeWatch volume = new VolumeWatch(); readonly TextWatch text = new TextWatch();
         volatile Settings settings; volatile bool quit; Thread thread;
         WndProc proc; readonly Layer cat = new Layer(), toy = new Layer(); readonly Voice voice = new Voice();
         bool ldown, rdown, mdown, lheld, hotkeyRegistered, hotkeyHeld; int wheel; string error; double toyDrawn = -1, mouseAt = -9, typedAt = -1; uint lastInput; int toyStyle = -1; bool grabbed, dropped;
@@ -97,8 +105,8 @@ namespace MeowCursor
             throw new InvalidOperationException("No character models loaded.");
         }
         public void Apply(Settings s) { settings = s.Clone(); }
-        public void Start() { volume.Start(); voice.Start(); thread = new Thread(Run) { IsBackground = true, Name = "cat", Priority = ThreadPriority.AboveNormal }; thread.SetApartmentState(ApartmentState.STA); thread.Start(); }
-        public void Stop() { quit = true; volume.Stop(); voice.Stop(); if (thread != null) thread.Join(1500); Pointer.Laser = false; }
+        public void Start() { volume.Start(); voice.Start(); text.Start(); thread = new Thread(Run) { IsBackground = true, Name = "cat", Priority = ThreadPriority.AboveNormal }; thread.SetApartmentState(ApartmentState.STA); thread.Start(); }
+        public void Stop() { quit = true; text.Dispose(); volume.Stop(); voice.Stop(); if (thread != null) thread.Join(1500); Pointer.Laser = false; }
 
         void Run()
         {
@@ -168,7 +176,7 @@ namespace MeowCursor
                 Pointer.Laser = show && st.Laser; voice.Character = st.Character; voice.Level = show && st.Sound && !full ? st.Volume : 0;
                 if (!show)
                 {
-                    string gone; while (wishes.TryDequeue(out gone)) { } cat.Hide(); toy.Hide(); voice.Purr(false);
+                    string gone; while (wishes.TryDequeue(out gone)) { } cat.Hide(); toy.Hide(); voice.Purr(false); text.Rest();
                     ldown = rdown = mdown = false; wheel = 0; last = now;
                     Native.MsgWaitForMultipleObjects(0, IntPtr.Zero, false, hotkeyRegistered ? 200u : 40u, 0x4FF); continue;
                 }
@@ -188,7 +196,7 @@ namespace MeowCursor
                 s.X = p.X; s.Y = p.Y; s.Height = height; s.Dpi = dpi; s.Toys = st.Toys; s.Dark = DateTime.Now.Hour >= 19 || DateTime.Now.Hour < 6;
                 s.Left = mi.Work.L; s.Top = mi.Work.T; s.Right = mi.Work.R; s.Bottom = mi.Work.B;
                 s.Busy = gotCursor && (ci.hCursor == busyA || ci.hCursor == busyB);
-                s.Typing = Typed(now);
+                s.Typing = Typed(now); s.Text = st.AvoidText ? text.Map : null;
                 s.LeftDown = ldown && !grabbed; s.RightDown = rdown; s.MiddleDown = mdown; s.LeftHeld = lheld; s.Wheel = wheel; s.Volume = volume.TakeChange();
 #if LIVECHECK
                 if (Interlocked.Exchange(ref ProbeClick,0)==1) s.LeftDown=true;
@@ -224,6 +232,7 @@ namespace MeowCursor
                 foreach (var sound in brain.Sounds) voice.Play(sound); brain.Sounds.Clear(); voice.Purr(brain.Name == "purr");
 
                 DrawToy(u); DrawCat(st, activeId, now, u); Pictures++;
+                if (st.AvoidText) text.Look(mi.Work, s, brain, brain.Doing == "notice", Painted()); else text.Rest();
                 if (now > topAt)                                          // stay above menus that opened later, toy just below the cat
                 {
                     topAt = now + .25; Native.SetWindowPos(cat.Hwnd, (IntPtr)(-1), 0, 0, 0, 0, 0x1 | 0x2 | 0x10 | 0x400);
@@ -233,6 +242,13 @@ namespace MeowCursor
                 if (brain.Asleep) Native.MsgWaitForMultipleObjects(0, IntPtr.Zero, false, 33, 0x4FF);            // a sleeping cat needs very little
                 else if (Native.DwmFlush() != 0) Thread.Sleep(8);
             }
+        }
+
+        /// <summary>What she and her toy cover, so that the text watcher does not take her own outlines for letters.</summary>
+        RECT Painted()
+        {
+            var a = cat.Ink(); if (!toy.Shown) return a; var b = toy.Ink(); if (b.R <= b.L) return a; if (a.R <= a.L) return b;
+            return new RECT { L = Math.Min(a.L, b.L), T = Math.Min(a.T, b.T), R = Math.Max(a.R, b.R), B = Math.Max(a.B, b.B) };
         }
 
         /// <summary>True when something other than the mouse was used. Windows only tells when that was, so the app cannot know which key.</summary>

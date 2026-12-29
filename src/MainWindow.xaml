@@ -209,6 +209,12 @@
                 </StackPanel>
               </CheckBox>
             </Border>
+            <CheckBox x:Name="AvoidText" Style="{StaticResource Switch}" Margin="0,12,0,0">
+              <StackPanel>
+                <TextBlock Tag="หลบตัวหนังสือ|Keep off text"/>
+                <TextBlock Style="{StaticResource Note}" Margin="0,2,0,0" Tag="กระโดดหนีเมื่อยืนบังตัวหนังสือ โปรแกรมดูแค่ว่ามีตัวหนังสือตรงไหน ไม่อ่านและไม่เก็บข้อความ|Jumps away when standing on text. The app only looks for where text is; it never reads or keeps it"/>
+              </StackPanel>
+            </CheckBox>
             <CheckBox x:Name="HideFull" Style="{StaticResource Switch}" Margin="0,12,0,7" Tag="ซ่อนตัวละครเมื่อเปิดเกมหรือวิดีโอเต็มจอ|Hide during full-screen games and video"/>
             <CheckBox x:Name="AutoStart" Style="{StaticResource Switch}" Tag="เปิดพร้อม Windows|Start with Windows"/>
           </StackPanel>

@@ -128,6 +128,7 @@ namespace MeowCursor
                     Item(menu.Items, settings.L("กลับเป็นเมตามอน", "Back to Ditto"), false, delegate { overlay.Ask("revert"); });
                 }
                 Item(menu.Items, settings.L("เปิดเสียง", "Sound"), settings.Sound, delegate { settings.Sound = !settings.Sound; });
+                Item(menu.Items, settings.L("หลบตัวหนังสือ", "Keep off text"), settings.AvoidText, delegate { settings.AvoidText = !settings.AvoidText; });
                 Item(menu.Items, settings.L("แสงและเงา (ปิดถ้าเครื่องกระตุก)", "Shading (off if PC lags)"), settings.Shading, delegate { settings.Shading = !settings.Shading; });
                 menu.Items.Add(new Forms.ToolStripSeparator());
                 Item(menu.Items, settings.L("จุดเลเซอร์แดง", "Red laser dot"), settings.Laser, delegate { settings.Laser = true; });

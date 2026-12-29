@@ -33,10 +33,12 @@ namespace MeowCursor
             public bool Saw(string n) { return Seen.Contains(n); }
         }
 
-        static int Main()
+        /// <summary>Runs everything, or only the parts named on the command line.</summary>
+        static int Main(string[] only)
         {
             body = Body.FromResource();
-            Looks(); Smooth(); Cast(); Sounds(); Chasing(); Near(); Shaking(); Will(); Moods(); ToyBox(); Ball(); Prefs(); Noise();
+            foreach (var part in new Action[] { Looks, Smooth, Cast, Sounds, Chasing, Near, Shaking, Will, Moods, ToyBox, Ball, Prefs, Noise, FindsText, MapsText, AvoidsText })
+                if (only.Length == 0 || Array.IndexOf(only, part.Method.Name) >= 0) part();
             Console.WriteLine(passed + " passed, " + failed + " failed");
             return failed == 0 ? 0 : 1;
         }
@@ -375,15 +377,90 @@ namespace MeowCursor
             var dark=Settings.Parse(new Settings{DarkLink=true, Character="usagiGreen"}.Serialize());
             Check(dark.DarkLink && dark.ActiveCoat.Id=="darkLink" && dark.ActiveCoat.Eye==0xff243b,"Dark Link persists");
             Check(dark.CoatFor("usagi").Id=="usagi" && !Settings.Parse("character=usagiGreen").DarkLink,"Link colours isolated");
-            var s = new Settings { Toys = false, Sound = false, Volume = 15, Laser = false, Shading = false, Size = 120, Character = "ditto" };
+            var s = new Settings { Toys = false, Sound = false, Volume = 15, Laser = false, AvoidText = false, Shading = false, Size = 120, Character = "ditto" };
             s.DittoForms = new HashSet<string>(new[] { "rowlet", "usagi", "pikachu", "shin" });
             s.Coat = Coat.Presets[4].Clone(); s.Coat.Eye = 0x123456; var b = Settings.Parse(s.Serialize());
-            Check(b.Serialize() == s.Serialize() && !b.Shading && b.Character == "ditto" && b.DittoForms.Count == 4 && b.DittoForms.Contains("pikachu") && b.DittoForms.Contains("shin") && !b.DittoForms.Contains("nyaoha"), "settings + shading + dittoForms survive a round trip");
+            Check(b.Serialize() == s.Serialize() && !b.Shading && !b.AvoidText && Settings.Parse("size=90").AvoidText && b.Character == "ditto" && b.DittoForms.Count == 4 && b.DittoForms.Contains("pikachu") && b.DittoForms.Contains("shin") && !b.DittoForms.Contains("nyaoha"), "settings + shading + dittoForms survive a round trip");
             Check(Settings.Parse("follow=False\nsize=90").Shading && Settings.Parse("follow=False\nsize=90").Size == 90 && Settings.Parse("follow=False\nsize=90").Character == Settings.DefaultCharacter && Settings.Parse("follow=False\nsize=90").DittoForms.Count == CharacterInfo.DittoTargets.Length, "version 1/2 settings still load with shading on and all ditto forms enabled");
             Check(Settings.Parse("character=bogus").Character == Settings.DefaultCharacter, "bad character is tamed");
             if (Settings.IsPublic) Check(Settings.Parse("character=cat").Character == "usagiGreen", "public build redirects cat setting to usagiGreen");
             Check(Settings.Parse("dittoForms=bogus,rowlet").DittoForms.Count == 1, "bad dittoForms are tamed"); Check(Settings.Parse("volume=900").Volume == 100, "bad volume is tamed"); Check(Settings.Parse("size=99999\nbase=zzz\n=\ngarbage\npattern=77").Size == Settings.MaxSize, "bad settings are tamed");
             foreach (var c in Coat.Presets) { double h, sv, v; MainWindow.ToHsv(c.Base, out h, out sv, out v); Check(h >= 0 && h < 1 && sv <= 1 && v <= 1, "hsv " + c.Id); }
+        }
+        // ------------------------------------------------------------------ keeping off text
+        static double Share(Bitmap pic, int cell, Rectangle where)
+        {
+            int w = pic.Width, h = pic.Height, n = 0, all = 0; var px = new int[w * h]; for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) px[y * w + x] = pic.GetPixel(x, y).ToArgb();
+            var f = new TextFinder(); f.Find(px, w, h, cell, 0, 0, 0, 0);
+            for (int y = where.Top / cell; y < where.Bottom / cell; y++) for (int x = where.Left / cell; x < where.Right / cell; x++) { all++; if (f.Found[y * (w / cell) + x]) n++; } return n / (double)all;
+        }
+        /// <summary>Text of many sizes and colours is found; lines, icons, gradients and noisy pictures are not.</summary>
+        static void FindsText()
+        {
+            const string words = "The quick brown fox jumps over the lazy dog and then sits down to read a long book about cats";
+            foreach (int size in new[] { 11, 13, 16, 20, 28, 40, 60 }) foreach (var look in new[] { new[] { Color.White, Color.Black }, new[] { Color.FromArgb(30, 30, 30), Color.FromArgb(212, 212, 212) }, new[] { Color.White, Color.FromArgb(120, 120, 120) } })
+                using (var pic = new Bitmap(720, 360)) using (var g = Graphics.FromImage(pic)) using (var font = new Font("Arial", size, GraphicsUnit.Pixel)) using (var ink = new SolidBrush(look[1]))
+                {
+                    g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAlias; g.Clear(look[0]); int line = (int)(size * 1.5); for (int i = 0; 72 + (i + 1) * line < 290; i++) g.DrawString(words.Substring(i), font, ink, new RectangleF(72, 72 + i * line, 5000, line + 9), new StringFormat(StringFormatFlags.NoWrap));
+                    double on = Share(pic, 12, new Rectangle(84, 84, 600, 168)), off = Share(pic, 12, new Rectangle(0, 0, 720, 36)) + Share(pic, 12, new Rectangle(0, 0, 36, 360)); Check(on > .5 && off == 0, "finds " + size + " px text, " + on + " inside, " + off + " outside");
+                }
+            using (var pic = new Bitmap(720, 360)) using (var g = Graphics.FromImage(pic))
+            {
+                var all = new Rectangle(0, 0, 720, 360); g.Clear(Color.White); Check(Share(pic, 12, all) == 0, "an empty page has no text");
+                using (var pen = new Pen(Color.Black)) { for (int x = 30; x < 720; x += 90) g.DrawLine(pen, x, 0, x, 360); for (int y = 30; y < 360; y += 24) g.DrawLine(pen, 0, y, 720, y); } Check(Share(pic, 12, all) == 0, "an empty table has no text, " + Share(pic, 12, all));
+                using (var b = new System.Drawing.Drawing2D.LinearGradientBrush(all, Color.Navy, Color.Orange, 30f)) g.FillRectangle(b, all); Check(Share(pic, 12, all) == 0, "a gradient has no text");
+                var q = new Random(3); for (int y = 0; y < 360; y++) for (int x = 0; x < 720; x++) { int v = q.Next(256); pic.SetPixel(x, y, Color.FromArgb(v, v, v)); } Check(Share(pic, 12, all) < .02, "a noisy picture has no text, " + Share(pic, 12, all));
+            }
+        }
+        /// <summary>What is behind her is remembered, and guessed when the text around her changes.</summary>
+        static void MapsText()
+        {
+            var m = new TextMap(0, 0, 360, 120, 12); var none = new bool[300]; var full = new bool[300]; for (int i = 0; i < 300; i++) full[i] = true; var left = new bool[300]; for (int i = 0; i < 300; i++) left[i] = i % 30 < 10;
+            m.Learn(0, 0, 30, 10, none, 10, 2, 15, 7); Check(m.Count(0, 0, 359, 119) == 0, "nothing there");
+            m.Learn(0, 0, 30, 10, left, 10, 2, 15, 7); Check(m[10, 4] && m[12, 4] && !m[14, 4] && !m[20, 4], "typing that reaches her goes on behind her");
+            m.Learn(0, 0, 30, 10, full, 10, 2, 15, 7); Check(m[13, 4] && m[14, 4] && m[15, 7], "a page that opens around her is behind her, too"); m.Learn(0, 0, 30, 10, none, 10, 2, 15, 7); Check(m.Count(0, 0, 359, 119) == 0, "and is gone when it closes");
+            m = new TextMap(0, 0, 360, 120, 12); m.Learn(0, 0, 30, 10, left, 0, 0, -1, -1); m.Learn(0, 0, 30, 10, left, 10, 2, 15, 7); Check(!m[10, 4], "text that was there before she came does not grow behind her");
+            m = new TextMap(-1920, 40, 0, 1080, 12); m[0, 0] = true; Check(m.Count(-1920, 40, -1909, 51) == 1 && m.Count(-1900, 60, -10, 1000) == 0 && m.Middle(-1920, 40, -1800, 90)[0] == -1914, "works on a screen to the left"); m[-1, 999] = true; Check(!m[-1, 999], "outside the map is no text");
+        }
+        static void Write(TextMap m, int x0, int y0, int x1, int y1, bool on = true) { for (int y = (y0 - m.Top) / m.Cell; y < (y1 - m.Top) / m.Cell; y++) for (int x = (x0 - m.Left) / m.Cell; x < (x1 - m.Left) / m.Cell; x++) m[x, y] = on; }
+        static int Under(Rig r) { double h = r.S.Height; return r.S.Text.Count(r.B.X - .6 * h, r.B.Y - 1.12 * h, r.B.X + .6 * h, r.B.Y + .12 * h); }
+        static void AvoidsText()
+        {
+            foreach (var who in Body.LoadCast()) for (int seed = 0; seed < 4; seed++)
+            {
+                var r = new Rig(seed); r.B.Use(who.Value.Clips); r.S.Text = new TextMap(0, 0, 1920, 1080, 12); r.Type(4 + seed * 9); if (r.B.Toy != null && r.B.Toy.Held) continue; r.Seen.Clear();
+                Write(r.S.Text, (int)Math.Max(0, r.B.X - 420), 0, (int)Math.Min(1920, r.B.X + 420), 1080); r.Until(q => q.B.Doing == "notice", 6); Check(r.B.Doing == "notice", who.Key + " notices the text, is " + r.B.Doing);
+                r.Until(q => q.B.Doing != "notice", 9); int a = r.Seen.IndexOf("startle"), b = a < 0 ? -1 : r.Seen.IndexOf("leap", a); Check(a >= 0 && b > a, who.Key + " is surprised, then jumps: " + string.Join(",", r.Seen)); Check(Under(r) == 0, who.Key + " lands clear of it, " + Under(r)); Check(!r.B.InBox && r.B.Sink == 0, "not in the box");
+            }
+            // an ordinary page: a column of text in the middle, clear margins. A working day in short, with the pointer often in the text
+            double on = 0, all = 0, slow = 0; int jumps = 0;
+            for (int seed = 0; seed < 6; seed++)
+            {
+                var r = new Rig(seed); r.S.Text = new TextMap(0, 0, 1920, 1080, 12); Write(r.S.Text, 480, 120, 1440, 960); bool was = false;
+                for (int i = 0; i < 60 * 300; i++)
+                {
+                    if (i % 900 < 40) { r.S.X = Math.Max(5, Math.Min(1900, r.S.X + (i / 900 % 2 == 0 ? 17 : -17))); r.S.Y = 200 + (i / 900 * 173) % 700; } r.S.Typing = i % 900 > 300 && i % 20 == 0; double x = r.B.X, y = r.B.Y; r.Tick(); if (i < 300) continue;
+                    all++; if (Under(r) >= 3) { on++; if (Math.Abs(r.B.X - x) + Math.Abs(r.B.Y - y) < 1) slow++; } bool now = r.B.Doing == "notice"; if (now && !was) jumps++; was = now;
+                }
+                Check(r.Inside, "stays on the screen beside a page");
+            }
+            Console.WriteLine("  beside a page of text she covers some of it {0:0.0}% of the time, standing still on it {1:0.0}%, and jumps {2} times in 30 minutes", on / all * 100, slow / all * 100, jumps); Check(on / all < .06, "hardly ever covers the page, " + on / all);
+            // nowhere to go: she does not fuss
+            var f = new Rig(3); f.S.Text = new TextMap(0, 0, 1920, 1080, 12); Write(f.S.Text, 0, 0, 1920, 1080); f.Type(120); int fuss = f.Seen.FindAll(n => n == "startle").Count; Check(fuss < 4, "a screen full of text does not make her jump about, " + fuss); Check(f.Inside, "stays on that screen, too");
+            // pointer resting in the text: she waits at its edge instead of on it
+            f = new Rig(4); f.S.Text = new TextMap(0, 0, 1920, 1080, 12); Write(f.S.Text, 600, 0, 1920, 1080); f.S.X = 300; f.Wait(1); f.Move(1500, 0, .5); f.Until(z => z.B.Doing == "chase" && z.B.Name == "idle", 4); Check(Under(f) == 0 && f.B.X > 350, "waits at the edge of the text, " + f.B.X + " covers " + Under(f));
+            // the jump itself is smooth
+            double hop = 0; string what = ""; foreach (var who in Body.LoadCast()) for (int seed = 0; seed < 2; seed++)
+            {
+                var r = new Rig(seed); r.B.Use(who.Value.Clips); var m = new Motion(who.Value); r.S.Text = new TextMap(0, 0, 1920, 1080, 12); var was = new float[who.Value.PoseSize];
+                for (int i = 0; i < 100 * 40; i++)
+                {
+                    if (i % 1000 == 300) Write(r.S.Text, (int)Math.Max(0, r.B.X - 300), 0, (int)Math.Min(1920, r.B.X + 300), 1080); if (i % 1000 == 900) Write(r.S.Text, 0, 0, 1920, 1080, false);
+                    r.B.Step(.01, r.S); r.B.Sounds.Clear(); Array.Copy(m.Pose, was, was.Length); m.Step(.01, r.B, 88 / Body.Standing); if (i < 5 || r.B.Doing != "notice") continue;
+                    for (int b = 0; b < who.Value.Bones.Length; b++) { var n = who.Value.Bones[b]; if (n.StartsWith("eye") || n.StartsWith("pup") || n.StartsWith("mouth")) continue; double d = 0; for (int k = 0; k < 3; k++) d += Math.Pow(m.Pose[b * 10 + k] - was[b * 10 + k], 2); if (d > hop * hop) { hop = Math.Sqrt(d); what = who.Key + " " + n + " in " + r.B.Name; } }
+                }
+            }
+            Check(hop < .16, "notices and jumps smoothly, " + hop + " " + what);
         }
         static void Noise()
         {

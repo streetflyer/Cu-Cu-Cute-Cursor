@@ -125,7 +125,7 @@ namespace MeowCursor
             Swatch("ColEye", delegate { return s.Coat.Eye; }, delegate(int c) { s.Coat.Eye = c; });
             Bind("DarkLink", delegate(bool v) { s.DarkLink = v; });
             Bind("White", delegate(bool v) { s.Coat.White = v; s.Coat.Id = "custom"; });
-            Bind("Enabled", delegate(bool v) { s.Enabled = v; }); Bind("Shading", delegate(bool v) { s.Shading = v; }); Bind("HideFull", delegate(bool v) { s.HideFullscreen = v; }); Bind("AutoStart", Program.SetAutoStart);
+            Bind("Enabled", delegate(bool v) { s.Enabled = v; }); Bind("Shading", delegate(bool v) { s.Shading = v; }); Bind("AvoidText", delegate(bool v) { s.AvoidText = v; }); Bind("HideFull", delegate(bool v) { s.HideFullscreen = v; }); Bind("AutoStart", Program.SetAutoStart);
             Bind("Toys", delegate(bool v) { s.Toys = v; }); Bind("Sound", delegate(bool v) { s.Sound = v; }); F<Button>("Hear").Click += delegate { ask("meow"); };
             F<Slider>("Volume").ValueChanged += delegate(object o, RoutedPropertyChangedEventArgs<double> e) { if (loading) return; s.Volume = (int)e.NewValue; Changed(); };
             Bind("PtrLaser", delegate(bool v) { s.Laser = v; });
@@ -171,7 +171,7 @@ namespace MeowCursor
             F<RadioButton>("Pat" + (int)s.Coat.Pattern).IsChecked = true;
             F<CheckBox>("DarkLink").Visibility = s.Character=="usagiGreen" ? Visibility.Visible : Visibility.Collapsed;
             F<CheckBox>("DarkLink").IsChecked = s.DarkLink;
-            F<CheckBox>("White").IsChecked = s.Coat.White; F<CheckBox>("Enabled").IsChecked = s.Enabled; F<CheckBox>("Shading").IsChecked = s.Shading; F<CheckBox>("HideFull").IsChecked = s.HideFullscreen; F<CheckBox>("AutoStart").IsChecked = Program.GetAutoStart();
+            F<CheckBox>("White").IsChecked = s.Coat.White; F<CheckBox>("Enabled").IsChecked = s.Enabled; F<CheckBox>("Shading").IsChecked = s.Shading; F<CheckBox>("AvoidText").IsChecked = s.AvoidText; F<CheckBox>("HideFull").IsChecked = s.HideFullscreen; F<CheckBox>("AutoStart").IsChecked = Program.GetAutoStart();
             F<CheckBox>("Toys").IsChecked = s.Toys; F<CheckBox>("Sound").IsChecked = s.Sound; F<Slider>("Volume").Value = s.Volume; F<TextBlock>("VolumeText").Text = s.Volume + "%";
             F<StackPanel>("VolumeBox").IsEnabled = s.Sound; F<StackPanel>("VolumeBox").Opacity = s.Sound ? 1 : .4; foreach (var b in toyButtons) { b.IsEnabled = s.Enabled; b.Opacity = s.Enabled ? 1 : .4; }
             F<RadioButton>(s.Laser ? "PtrLaser" : "PtrNormal").IsChecked = true;
