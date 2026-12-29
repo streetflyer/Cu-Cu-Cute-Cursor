@@ -122,7 +122,7 @@ namespace MeowCursor
         readonly object gate = new object(); readonly AutoResetEvent wake = new AutoResetEvent(false); readonly TextFinder finder = new TextFinder(); Thread thread;
         volatile bool quit, on; volatile TextMap map; Sight sight; RECT her; bool herSeen, wasAll; volatile int frames; int next;
         IntPtr dc, dib, old, bits; int bw, bh; int[] px = new int[0];
-        public double LastMs;                                                     // what the last glance cost
+        public volatile string Error; public double LastMs;                                                     // what the last glance cost
         public TextMap Map { get { return on ? map : null; } }
 
         public void Start() { thread = new Thread(Run) { IsBackground = true, Name = "text", Priority = ThreadPriority.BelowNormal }; thread.Start(); }
@@ -154,7 +154,7 @@ namespace MeowCursor
                     rest = (int)Math.Max(s.Asleep ? Slow : Usual, LastMs * Share);
                 }
             }
-            catch (Exception e) { map = null; Trace.WriteLine(e); }              // without a map she simply does not mind text
+            catch (Exception e) { map = null; Error = e.ToString(); Trace.WriteLine(e); }              // without a map she simply does not mind text
             finally { Free(); }
         }
 
@@ -164,7 +164,7 @@ namespace MeowCursor
             if (m == null || m.Left != s.Work.L || m.Top != s.Work.T || m.Cell != cell || m.W != (s.Work.R - s.Work.L + cell - 1) / cell || m.H != (s.Work.B - s.Work.T + cell - 1) / cell)
             { m = new TextMap(s.Work.L, s.Work.T, s.Work.R, s.Work.B, cell); fresh = true; next = 0; }
             const int TW = 36, TH = 30; int across = (m.W + TW - 1) / TW, down = (m.H + TH - 1) / TH;      // tiles, in cells
-            lock (gate) herSeen = false; Wait(2, 80);
+            lock (gate) herSeen = false; if (!Wait(2)) return;
             if (fresh || s.All) for (int i = 0; i < across * down && !quit && on; i++) Read(m, i % across * TW, i / across * TH, TW, TH, busy);
             else
             {
@@ -178,7 +178,8 @@ namespace MeowCursor
             int w = (int)Math.Ceiling(4.5 * h / m.Cell / 3) * 3, t = (int)Math.Ceiling(3.5 * h / m.Cell / 3) * 3; w = Math.Min(w, 72); t = Math.Min(t, 60);
             Read(m, (int)((x - m.Left) / m.Cell) - w / 2, (int)((y - m.Top) / m.Cell) - t / 2, w, t, busy);
         }
-        void Wait(int pictures, int ms) { int f = frames; for (int t = 0; frames - f < pictures && t < ms && !quit; t += 4) Thread.Sleep(4); }
+        /// <summary>Waits until she was drawn again, so that it is known where she was during a glance. False when that takes too long: then the glance is worth nothing.</summary>
+        bool Wait(int pictures) { int f = frames; var w = Stopwatch.StartNew(); while (frames - f < pictures) { if (quit || !on || w.ElapsedMilliseconds > 400) return false; Thread.Sleep(3); } return true; }
 
         /// <summary>Reads w x h cells from cx, cy, moved so that they lie on the screen.</summary>
         void Read(TextMap m, int cx, int cy, int w, int h, Stopwatch busy)
@@ -187,7 +188,7 @@ namespace MeowCursor
             cx = Math.Max(0, Math.Min(cx, m.W - w)) / 3 * 3; cy = Math.Max(0, Math.Min(cy, m.H - h)) / 3 * 3; int c = m.Cell, pw = w * c, ph = h * c, x = m.Left + cx * c, y = m.Top + cy * c;
             busy.Start(); bool ok = Grab(x, y, pw, ph); busy.Stop(); if (!ok) return;
             RECT r; bool seen; lock (gate) { r = her; seen = herSeen; }
-            if (seen && r.L - 2 * pw / 3 < x + pw && r.R + 2 * pw / 3 > x && r.T - 2 * ph / 3 < y + ph && r.B + 2 * ph / 3 > y) { Wait(1, 50); lock (gate) { r = her; seen = herSeen; } }      // she may just have moved into the picture
+            if (seen && r.L - 2 * pw / 3 < x + pw && r.R + 2 * pw / 3 > x && r.T - 2 * ph / 3 < y + ph && r.B + 2 * ph / 3 > y) { if (!Wait(1)) return; lock (gate) { r = her; seen = herSeen; } }      // she may just have moved into the picture
             int pad = Math.Max(4, c / 2); if (!seen) r = new RECT(); else { r.L -= pad + x; r.T -= pad + y; r.R += pad - x; r.B += pad - y; }
             busy.Start(); finder.Find(px, pw, ph, c, r.L, r.T, r.R, r.B);
             int h0 = 0, h1 = 0, h2 = -1, h3 = -1; if (seen) { h0 = Math.Max(0, cx + Down(r.L, c)); h1 = Math.Max(0, cy + Down(r.T, c)); h2 = Math.Min(m.W - 1, cx + Down(r.R - 1, c)); h3 = Math.Min(m.H - 1, cy + Down(r.B - 1, c)); }

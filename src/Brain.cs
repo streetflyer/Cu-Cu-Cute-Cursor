@@ -309,7 +309,7 @@ namespace MeowCursor
         bool Reading()
         {
             textRest -= dt; if (s.Text == null || !OnText(X, Y)) { textFor = 0; return false; }
-            textFor += dt; if (textRest > 0 || textFor < (catV < 1.2 * h ? .25 : .9)) return false;
+            textFor += dt; if (textRest > 0 || textFor < (catV < 1.2 * h ? .5 : .9)) return false;
             if (Doing == "notice" || Doing == "dizzy" || Doing == "purr" || Doing == "tap" || Doing == "roll" || Doing == "chase" && catV > 1.2 * h || Toy != null && Toy.Held) return false;
             if (Refuge(X, Y) != null) return true; textRest = 3; return false;                     // text everywhere: no point in fussing
         }
@@ -318,7 +318,7 @@ namespace MeowCursor
         {
             textRest = 1; foreach (int q in To(0, 2.4)) yield return q; if (Toy != null) Toy.Life = Math.Min(Toy.Life, .3);
             glance = s.Text == null ? null : s.Text.Middle(X - .9 * h, Y - 1.2 * h, X + .9 * h, Y + .5 * h); if (glance != null) Face(glance[0], glance[1]);
-            foreach (int q in Hold("idle", .4)) yield return q;                                    // oh, letters
+            foreach (int q in Hold("idle", .45)) yield return q; if (s.Text == null || !OnText(X, Y)) { glance = null; yield break; }      // oh, letters... unless a closer look shows that they are gone
             foreach (int q in Once("startle", 1.35)) yield return q; glance = null;
             var p = s.Text == null || !OnText(X, Y) ? null : Refuge(X, Y); if (p == null) { textRest = 8; foreach (int q in Hold("idle", .5)) yield return q; yield break; }
             for (int n = Math.Max(1, (int)Math.Ceiling(Hyp(p[0] - X, p[1] - Y) / (4.5 * h))); n > 0; n--) foreach (int q in Jump(X + (p[0] - X) / n, Y + (p[1] - Y) / n)) yield return q;

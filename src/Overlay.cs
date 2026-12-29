@@ -292,6 +292,9 @@ namespace MeowCursor
 #if LIVECHECK
         internal Func<POINT> ProbeTarget;
         internal int ProbeClick;
+        internal double TextCost { get { return text.LastMs; } }
+        internal string TextError { get { return text.Error; } }
+        internal int TextCells() { var m = text.Map; return m == null ? -1 : m.Count(-1e6, -1e6, 1e6, 1e6); }
 #endif
         public volatile int Pictures;                                    // drawn so far
         public IntPtr CatWindow { get { return cat.Hwnd; } }

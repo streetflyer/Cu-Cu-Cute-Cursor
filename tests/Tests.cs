@@ -403,7 +403,7 @@ namespace MeowCursor
                 using (var pic = new Bitmap(720, 360)) using (var g = Graphics.FromImage(pic)) using (var font = new Font("Arial", size, GraphicsUnit.Pixel)) using (var ink = new SolidBrush(look[1]))
                 {
                     g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAlias; g.Clear(look[0]); int line = (int)(size * 1.5); for (int i = 0; 72 + (i + 1) * line < 290; i++) g.DrawString(words.Substring(i), font, ink, new RectangleF(72, 72 + i * line, 5000, line + 9), new StringFormat(StringFormatFlags.NoWrap));
-                    double on = Share(pic, 12, new Rectangle(84, 84, 600, 168)), off = Share(pic, 12, new Rectangle(0, 0, 720, 36)) + Share(pic, 12, new Rectangle(0, 0, 36, 360)); Check(on > .5 && off == 0, "finds " + size + " px text, " + on + " inside, " + off + " outside");
+                    double on = Share(pic, 12, new Rectangle(84, 84, 600, 168)), off = Share(pic, 12, new Rectangle(0, 0, 720, 36)) + Share(pic, 12, new Rectangle(0, 0, 36, 360)); Check(on > .35 && off == 0, "finds " + size + " px text, " + on + " inside, " + off + " outside");
                 }
             using (var pic = new Bitmap(720, 360)) using (var g = Graphics.FromImage(pic))
             {

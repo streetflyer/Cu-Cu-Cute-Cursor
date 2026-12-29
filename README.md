@@ -32,8 +32,9 @@ A fan-made 3D sticker desktop buddy app for **Windows 10 & 11** + a real-time **
 - **Full Monitor Refresh Rate:** Live OpenGL 3.3 skinning, smooth spring-driven head/tail physics, pose blending, and die-cut sticker outlines synced to DWM.
 - **Low-Lag Mode (`Shading` toggle):** Enabled by default (`ON`) for soft cel-shading and floor shadows. Turn `Shading` **OFF** in Behaviour or the tray menu to skip shadow/blur passes and cut GPU load dramatically while keeping crisp outlines and full refresh rate.
 - **Reliable `Ctrl+Alt+M` Hotkey:** Instant hide/summon toggle with automatic zero-hook fallback when other apps (such as NVIDIA Overlay or Discord) claim the global shortcut.
+- **Keeps Off Your Text:** When text turns up under a character, it looks at it, is a little surprised and jumps to a clear spot. It waits beside a page instead of on it. Switch it off with `Keep off text` in the settings or the tray menu.
 - **Interactive Toys & Voices:** Yarn ball (pick up & throw), wind-up mouse, butterfly, cardboard box, and cushion; auto-mutes and hides during full-screen games/video.
-- **100% Offline & Private:** Zero telemetry, zero network requests, never records keystrokes.
+- **100% Offline & Private:** Zero telemetry, zero network requests, never records keystrokes. To keep off text, the app looks at small parts of the screen in memory for the *pattern* of text; it never recognises letters and never saves or sends any of it.
 - **Settings Migration:** Stored in `%APPDATA%\Cu-Cu-Cute-Cursor\settings.ini` (auto-migrates from earlier `TheThingCursor` / `MeowCursor` / `MeowCursorGreen` folders).
 
 ---
@@ -65,6 +66,7 @@ Pure C# 5 on **.NET Framework 4.8** — compiles directly with Windows' built-in
 | `src/Overlay.cs` | Click-through layered desktop windows, Raw Input, DWM frame loop, `Ctrl+Alt+M` |
 | `src/MainWindow.xaml` / `.cs` | WPF settings UI, character/Ditto picker, Shading switch & credits |
 | `src/Program.cs`, `src/Settings.cs` | Single-instance launcher, tray menu, `PUBLIC_RELEASE` config & INI persistence |
+| `src/Reading.cs` | Finds where text is on the screen (pattern only, no letters) and keeps a coarse map of it |
 | `src/Toys.cs`, `src/Voice.cs`, `src/Fx.cs`, `src/Pointer.cs` | Toys, embedded audio playback, particle effects & red laser pointer |
 | `web/` | Zero-dependency static WebGL2 Bento showcase (deploy directly to Cloudflare Pages) |
 | `art/ciko/` | Ciko, built with plain Node and no Blender: shape (`model.mjs`), movements (`poses.mjs`). Run `node art/ciko/build.mjs` |

@@ -117,6 +117,7 @@ namespace MeowCursor
         {
             if (a[0] == "green" || a[0] == "shin") return CharacterDesktop(a[1],a.Length>2 && a[2]=="slash",a[0]=="shin");
             if (a[0] == "windows") return Windows();
+            if (a[0] == "text") return OffText(a[1], a.Length > 2 ? a[2] : Settings.DefaultCharacter);
             dir = a[0]; Directory.CreateDirectory(dir); string keep = File.Exists(Settings.DefaultPath) ? File.ReadAllText(Settings.DefaultPath) : null; var home = Forms.Cursor.Position; Process app = null;
             if (Process.GetProcessesByName("Cu-Cu-Cute-Cursor").Length > 0) { Console.WriteLine("Close Cu-Cu-Cute-Cursor first."); return 2; }
             var scr = Forms.Screen.PrimaryScreen.WorkingArea; area = new Rectangle(scr.X + scr.Width / 2 - 450, scr.Y + scr.Height / 2 - 260, 900, 520);
@@ -170,6 +171,36 @@ namespace MeowCursor
             var me = Process.GetCurrentProcess(); me.Refresh(); var t0 = me.TotalProcessorTime; int n0 = o.Pictures; var c = Stopwatch.StartNew(); Pump(5000); double rate = (o.Pictures - n0) / c.Elapsed.TotalSeconds; Check(rate > 50, "pictures a second on the desktop: " + rate.ToString("0")); me.Refresh(); Check(true, "one-core load with a toy out: " + ((me.TotalProcessorTime - t0).TotalMilliseconds / c.ElapsedMilliseconds * 100).ToString("0") + "%, memory " + me.WorkingSet64 / (1 << 20) + " MB");
             Check(o.Error == null, "no errors " + o.Error); o.Stop(); Pump(300); Console.WriteLine(bad == 0 ? "ALL GOOD" : bad + " PROBLEMS"); return bad;
         }
+        /// <summary>LiveCheck.exe text OUTDIR [character] - fills the screen with a blank page, then with a page of text, and checks that she notices it and jumps clear.</summary>
+        static int OffText(string output, string who)
+        {
+            Directory.CreateDirectory(output); area = Forms.Screen.PrimaryScreen.WorkingArea; bool written = false; int k = 0; var column = new Rectangle(area.Width / 5, 60, area.Width * 3 / 5, area.Height - 120);
+            pad = new Page { FormBorderStyle = Forms.FormBorderStyle.None, StartPosition = Forms.FormStartPosition.Manual, Bounds = area, TopMost = true, BackColor = Color.White, ShowInTaskbar = false };
+            pad.Paint += delegate(object o, Forms.PaintEventArgs e)
+            {
+                if (!written) return; using (var font = new Font(FontFamily.GenericSansSerif, 15, GraphicsUnit.Pixel)) for (int y = column.Top; y < column.Bottom; y += 23)
+                    e.Graphics.DrawString("Once upon a time there was a small companion who lived on a desktop and never, ever wanted to stand in the way of a good story. It went on for many pages and nobody minded at all.", font, Brushes.Black, new RectangleF(column.X, y, column.Width, 22));
+            };
+            var spot = new POINT(area.X + area.Width / 2, area.Y + area.Height / 2); var overlay = new Overlay(Body.LoadCast(), new Settings { Character = who, Laser = false, Sound = false, Toys = false, HideFullscreen = false }) { ProbeTarget = delegate { return spot; } };
+            var b = overlay.Brain; Action<string> shot = delegate(string n) { using (var p = new Bitmap(480, 360)) using (var g = Graphics.FromImage(p)) { g.CopyFromScreen((int)b.X - 240, (int)b.Y - 230, 0, 0, p.Size); p.Save(Path.Combine(output, n + (k++).ToString("D3") + ".png"), ImageFormat.Png); } };
+            try
+            {
+                pad.Show(); pad.Activate(); Pump(400); overlay.Start(); int fuss = 0; for (int i = 0; i < 160; i++) { Pump(50); if (b.Doing == "notice" && fuss++ == 0) { shot("fuss"); Console.WriteLine("      " + overlay.TextCells() + " cells at " + (int)b.X + ", " + (int)b.Y); } }
+                Check(fuss == 0, "stays calm on an empty page (" + fuss + ")"); Check(overlay.TextCells() == 0, "nothing on it is taken for text, her own outline included (" + overlay.TextCells() + " cells)");
+                for (int round = 0; round < 2; round++)
+                {
+                    written = false; pad.Refresh(); Pump(6500); Func<bool> inside = delegate { return b.Doing != "notice" && b.X > area.X + column.X + 150 && b.X < area.X + column.Right - 150 && b.Doing != "wander" && b.Doing != "zoomies"; };
+                    for (int tries = 0; tries < 8 && !inside(); tries++) { for (int i = 0; i < 25; i++) { spot.X = area.X + area.Width / 2 + i * 8 - 100; spot.Y = area.Y + area.Height / 2; Pump(20); } Pump(1200); }
+                    written = true; pad.Refresh(); var w = Stopwatch.StartNew(); while (w.ElapsedMilliseconds < 6000 && b.Doing != "notice") Pump(5); Check(b.Doing == "notice", "round " + round + ": notices the text after " + w.ElapsedMilliseconds + " ms, " + b.Doing + ", " + overlay.TextCells() + " cells");
+                    while (w.ElapsedMilliseconds < 12000 && b.Doing == "notice") { shot("jump" + round + "-"); Pump(60); }
+                    Pump(1500); double u = b.X - area.X; Check(u < column.X || u > column.Right || b.Y - area.Y < column.Top + 20 || b.Y - area.Y > column.Bottom + 60, "round " + round + ": stands clear of it at " + (int)u + ", " + (int)(b.Y - area.Y)); shot("clear" + round + "-");
+                }
+                double sum = 0, most = 0; for (int i = 0; i < 40; i++) { Pump(100); sum += overlay.TextCost; most = Math.Max(most, overlay.TextCost); } Console.WriteLine("      one glance at the screen costs {0:0.0} ms, {1:0.0} ms at most", sum / 40, most); Check(overlay.Error == null && overlay.TextError == null, "no errors " + overlay.Error + overlay.TextError);
+            }
+            finally { overlay.Stop(); pad.Close(); }
+            Console.WriteLine(bad == 0 ? "ALL GOOD" : bad + " PROBLEMS"); return bad;
+        }
+        sealed class Page : Forms.Form { public Page() { DoubleBuffered = true; } }
         static double Dpi() { uint x, y; Native.GetDpiForMonitor(Native.MonitorFromPoint(new POINT(area.X + 9, area.Y + 9), 2), 0, out x, out y); return x / 96.0; }
     }
 }
