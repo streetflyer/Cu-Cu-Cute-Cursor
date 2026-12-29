@@ -8,8 +8,8 @@ using System.Windows;
 using Microsoft.Win32;
 using Forms = System.Windows.Forms;
 
-[assembly: AssemblyTitle("The Thing Cursor")]
-[assembly: AssemblyProduct("The Thing Cursor")]
+[assembly: AssemblyTitle("Cu-Cu-Cute-Cursor")]
+[assembly: AssemblyProduct("Cu-Cu-Cute-Cursor")]
 [assembly: AssemblyDescription("Little desktop companions with minds of their own that chase your mouse pointer")]
 [assembly: AssemblyVersion("2.3.0.0")]
 [assembly: AssemblyFileVersion("2.3.0.0")]
@@ -19,7 +19,7 @@ namespace MeowCursor
 {
     static class Program
     {
-        const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run", RunName = "TheThingCursor";
+        const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run", RunName = "Cu-Cu-Cute-Cursor", OldRunName = "TheThingCursor";
         static Settings settings; static Overlay overlay; static MainWindow window; static Forms.NotifyIcon tray; static Dictionary<string, Body> cast; static string path;
 
         [STAThread]
@@ -30,15 +30,22 @@ namespace MeowCursor
             if (args.Length == 1 && args[0] == "--restore-pointer") { Pointer.Restore(); return 0; }
 
             bool first; bool hidden = Array.IndexOf(args, "--tray") >= 0;
-            using (var show = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\TheThingCursor.Show"))
-            using (var one = new Mutex(true, @"Local\TheThingCursor.One", out first))
+            using (var show = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\Cu-Cu-Cute-Cursor.Show"))
+            using (var one = new Mutex(true, @"Local\Cu-Cu-Cute-Cursor.One", out first))
             {
                 if (!first) { show.Set(); return 0; }                // already running: ask it to open its window
+                Mutex old;                                           // two copies would fight over the pointer
+                if (Mutex.TryOpenExisting(@"Local\TheThingCursor.One", out old))
+                {
+                    old.Dispose();
+                    MessageBox.Show(Settings.Load(Settings.DefaultPath).L("แอปเวอร์ชันเก่า (The Thing Cursor) ยังเปิดอยู่ คลิกขวาที่ไอคอนข้างนาฬิกาแล้วเลือกปิดโปรแกรม จากนั้นเปิดแอปนี้อีกครั้ง", "The older version of this app (The Thing Cursor) is still running. Right-click its icon by the clock, choose Quit, then open this app again."), "Cu-Cu-Cute-Cursor"); return 0;
+                }
+                MoveAutoStart();
                 Pointer.Restore();                                   // in case an earlier run was cut short
                 path = Settings.DefaultPath; bool fresh = !File.Exists(path);
                 settings = Settings.Load(path); cast = Body.LoadCast();
                 try { new Studio(cast[Settings.DefaultCharacter]).Dispose(); }
-                catch (NotSupportedException e) { MessageBox.Show(settings.L("โปรแกรมต้องใช้การ์ดจอที่รองรับ OpenGL 3.3 ลองอัปเดตไดรเวอร์การ์ดจอแล้วเปิดใหม่", "The Thing Cursor needs a graphics card with OpenGL 3.3. Try updating the graphics driver.") + "\n\n" + e.Message, "The Thing Cursor"); return 1; }
+                catch (NotSupportedException e) { MessageBox.Show(settings.L("โปรแกรมต้องใช้การ์ดจอที่รองรับ OpenGL 3.3 ลองอัปเดตไดรเวอร์การ์ดจอแล้วเปิดใหม่", "Cu-Cu-Cute-Cursor needs a graphics card with OpenGL 3.3. Try updating the graphics driver.") + "\n\n" + e.Message, "Cu-Cu-Cute-Cursor"); return 1; }
                 overlay = new Overlay(cast, settings);
                 var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
                 AppDomain.CurrentDomain.UnhandledException += delegate { Pointer.Restore(); };
@@ -64,7 +71,7 @@ namespace MeowCursor
                 {
                     if (quitting) return;
                     e.Cancel = true; window.Window.Hide();
-                    if (!told) { told = true; tray.ShowBalloonTip(4000, "The Thing Cursor", settings.L("ตัวละครยังอยู่ คลิกไอคอนข้างนาฬิกาเพื่อตั้งค่าหรือปิด", "Your companion is still here. Click the icon by the clock to change or quit."), Forms.ToolTipIcon.None); }
+                    if (!told) { told = true; tray.ShowBalloonTip(4000, "Cu-Cu-Cute-Cursor", settings.L("ตัวละครยังอยู่ คลิกไอคอนข้างนาฬิกาเพื่อตั้งค่าหรือปิด", "Your companion is still here. Click the icon by the clock to change or quit."), Forms.ToolTipIcon.None); }
                 };
             }
             window.Sync(); window.Window.Show(); if (window.Window.WindowState == WindowState.Minimized) window.Window.WindowState = WindowState.Normal; window.Window.Activate();
@@ -73,7 +80,7 @@ namespace MeowCursor
 
         static void Tray(Application app)
         {
-            using (var s = typeof(Program).Assembly.GetManifestResourceStream("app.ico")) tray = new Forms.NotifyIcon { Text = "The Thing Cursor", Icon = new System.Drawing.Icon(s, Forms.SystemInformation.SmallIconSize), Visible = true };
+            using (var s = typeof(Program).Assembly.GetManifestResourceStream("app.ico")) tray = new Forms.NotifyIcon { Text = "Cu-Cu-Cute-Cursor", Icon = new System.Drawing.Icon(s, Forms.SystemInformation.SmallIconSize), Visible = true };
             var menu = new Forms.ContextMenuStrip(); tray.ContextMenuStrip = menu;
             tray.MouseClick += delegate(object o, Forms.MouseEventArgs e) { if (e.Button == Forms.MouseButtons.Left) Show(); };
             menu.Opening += delegate(object o, System.ComponentModel.CancelEventArgs e)
@@ -138,28 +145,13 @@ namespace MeowCursor
                 foreach (var ch in CharacterInfo.All)
                 {
                     var cid = ch.Id;
-                    if (!ch.Playable)
-                    {
-                        var orig = new Forms.ToolStripMenuItem("Cat (Original — catcursor.space ↗)");
-                        orig.Click += delegate { OpenUrl(Settings.OriginalUrl); };
-                        chars.DropDownItems.Add(orig);
-                    }
-                    else Item(chars.DropDownItems, settings.L(ch.Th, ch.En), cid == settings.Character, delegate { settings.Character = cid; });
+                    Item(chars.DropDownItems, settings.L(ch.Th, ch.En), cid == settings.Character, delegate { settings.Character = cid; });
                 }
                 if (!Settings.IsPublic)
                 {
                     var coats = new Forms.ToolStripMenuItem(settings.L("เลือกแมว", "Pick a cat")); menu.Items.Add(coats);
                     foreach (var c in Coat.Presets) { var coat = c; Item(coats.DropDownItems, settings.L(c.Th, c.En), settings.IsCat && c.Id == settings.Coat.Id, delegate { settings.Character = "cat"; settings.Coat = coat.Clone(); }); }
                 }
-                else
-                {
-                    var sup = new Forms.ToolStripMenuItem("Support Original Cat Cursor (catcursor.space ↗)");
-                    sup.Click += delegate { OpenUrl(Settings.OriginalUrl); };
-                    menu.Items.Add(sup);
-                }
-                var coffee = new Forms.ToolStripMenuItem("☕ Buy me a coffee (Ko-fi ↗)");
-                coffee.Click += delegate { OpenUrl(Settings.CoffeeUrl); };
-                menu.Items.Add(coffee);
                 menu.Items.Add(new Forms.ToolStripSeparator());
                 Item(menu.Items, settings.L("ปิดโปรแกรม", "Quit"), false, delegate { quitting = true; app.Shutdown(); });
             };
@@ -175,6 +167,16 @@ namespace MeowCursor
             i.Click += delegate { act(); Changed(); if (window != null) window.Sync(); }; to.Add(i);
         }
 
+        /// <summary>Start-with-Windows was saved under the app's earlier name; carry the choice over to this program.</summary>
+        static void MoveAutoStart()
+        {
+            using (var k = Registry.CurrentUser.CreateSubKey(RunKey))
+            {
+                if (k.GetValue(OldRunName) == null) return;
+                k.DeleteValue(OldRunName, false);
+            }
+            SetAutoStart(true);
+        }
         public static bool GetAutoStart() { using (var k = Registry.CurrentUser.OpenSubKey(RunKey)) return k != null && k.GetValue(RunName) != null; }
         public static void SetAutoStart(bool on)
         {

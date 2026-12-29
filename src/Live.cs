@@ -39,12 +39,12 @@ namespace MeowCursor
                 var l = new List<string>(); for (int k = i; k <= 6; k++) l.Add("tail" + k); Set("tail" + i, l.ToArray());
             }
         }
-        public static Body FromResource() { var d = CharacterInfo.FindPlayable(Settings.DefaultCharacter); return FromResource(d.Resource, d.InkRim, d.Id); }
+        public static Body FromResource() { var d = CharacterInfo.Find(Settings.DefaultCharacter); return FromResource(d.Resource, d.InkRim, d.Id); }
         public static Body FromResource(string resourceName, bool inkRim, string id = "cat") { using (var s = typeof(Body).Assembly.GetManifestResourceStream(resourceName)) return new Body(s, inkRim, id); }
         public static Dictionary<string, Body> LoadCast()
         {
             var cast = new Dictionary<string, Body>();
-            foreach (var c in CharacterInfo.All) if (c.Playable) cast[c.Id] = FromResource(c.Resource, c.InkRim, c.Id);
+            foreach (var c in CharacterInfo.All) cast[c.Id] = FromResource(c.Resource, c.InkRim, c.Id);
             return cast;
         }
         static string Name(BinaryReader r) { return Encoding.ASCII.GetString(r.ReadBytes(r.ReadByte())); }
