@@ -18,7 +18,7 @@ namespace MeowCursor
         public int Wheel;                                // notches * 120, + is away from you
         public bool Dark;                                // it is evening or night outside
         public bool Volume;                              // system volume just changed
-        public TextMap Text;                             // where the text is on her screen; null when she need not mind it
+        public TextMap Text;                             // where the text is on her screen; null when she is not to jump off it
     }
 
     /// <summary>A toy lying, rolling or flying about. Speeds are px per second.</summary>
@@ -48,7 +48,7 @@ namespace MeowCursor
         Senses s = new Senses(); IEnumerator<int> script; double dt, h = 88;
         double lastX, lastY, vx, vy, stillFor = 9, travel, ignored, userIdle, typedAgo = 99, catV, catX, catY, loopRate = 1;
         double rollLeft, rollSpeed, purrLeft, busyFor, dragDist, toyWait = 12, meowIn, quietFor = 99;
-        double textFor, textRest; double[] glance, haven; double havenX, havenY, havenAt;      // glance: the text she is looking at
+        double textFor, textRest; double[] glance;      // glance: the text she is looking at
         int posture; bool started, stubborn, moved;               // posture: 0 stands, 1 sits, 2 lies, 3 sleeps
 
         // shake detector
@@ -107,7 +107,7 @@ namespace MeowCursor
             else if (busyFor > .35 && Near && Calm) Start("load", Waiting());
 
             // ---- the pointer runs off: usually she drops everything, sometimes she finishes first
-            if (Doing != "chase" && Doing != "dizzy" && Doing != "purr" && Doing != "tap" && Doing != "roll" && Doing != "notice" && travel > 90 * s.Dpi && stillFor < .1 && !(Toy != null && Toy.Held))
+            if (Doing != "chase" && Doing != "dizzy" && Doing != "purr" && Doing != "tap" && Doing != "roll" && travel > 90 * s.Dpi && stillFor < .1 && !(Toy != null && Toy.Held))
             {
                 ignored += dt;
                 if (!stubborn || ignored > 2.5) Start("chase", Chase());
@@ -151,13 +151,13 @@ namespace MeowCursor
             if (userIdle > 150 && Chance(.8)) { Start("nap", Nap(Rand(60, 150))); return; }          // nobody is there: mostly sleep, it also costs nothing
             var list = new List<KeyValuePair<string, double>>(); Action<string, double> add = delegate(string n, double w) { if (!recent.Contains(n)) list.Add(new KeyValuePair<string, double>(n, w)); };
             add("wander", 24); add("zoomies", 4); add("sit", 8); add("groom", 10); add("scratch", 5); add("yawn", 6); add("loaf", 8); add("nap", 6); add("stretch", 5);
-            add("tail", 5); add("belly", 6); add("sneeze", 3); add("startle", 2); add("stare", 6); if (Aside() == null) { add("visit", 8); add("hunt", 8); }
+            add("tail", 5); add("belly", 6); add("sneeze", 3); add("startle", 2); add("stare", 6); if (!OnText(s.X, s.Y + .25 * h)) { add("visit", 8); add("hunt", 8); }
             if (anims.ContainsKey("dance")) add("dance", 16);
             if (anims.ContainsKey("pikadance")) { add("pikadance",5); add("pokeball",5); }
             if (anims.ContainsKey("iyada")) { add("iyada",7); add("please",6); add("cry",4); }
             if (anims.ContainsKey("hero")) { add("wave",6); add("hero",6); add("victory",5); add("groove",6); add("hipdance",5); }
             if (anims.ContainsKey("cheer")) { add("wave",7); add("cheer",6); }
-            if (anims.ContainsKey("giggle")) { add("giggle", 10); add("silly", 7); add("idea", 7); add("smelly", 6); if (Aside() == null) add("spooked", s.Dark ? 16 : 2); }
+            if (anims.ContainsKey("giggle")) { add("giggle", 10); add("silly", 7); add("idea", 7); add("smelly", 6); if (!OnText(s.X, s.Y + .25 * h)) add("spooked", s.Dark ? 16 : 2); }
             if (s.Toys && Toy == null && toyWait < 0) { add("yarn", 11); add("mouse", 9); add("butterfly", 9); add("box", 9); add("cushion", 7); }
             double sum = 0, r; foreach (var p in list) sum += p.Value; r = rnd.NextDouble() * sum; string pick = list[list.Count - 1].Key;
             foreach (var p in list) if ((r -= p.Value) < 0) { pick = p.Key; break; }
@@ -274,7 +274,7 @@ namespace MeowCursor
 
         // ------------------------------------------------------------------ keeping off the text
         /// <summary>Cells of text she would cover, standing there.</summary>
-        int Covers(double x, double y) { return s.Text == null ? 0 : s.Text.Count(x - .6 * h, y - 1.12 * h, x + .6 * h, y + .12 * h); }
+        int Covers(double x, double y) { return s.Text == null ? 0 : s.Text.Under(x, y, h); }
         bool OnText(double x, double y) { return Covers(x, y) >= 3; }
         /// <summary>Nothing to read on the straight way there.</summary>
         bool ClearWay(double x, double y)
@@ -310,7 +310,7 @@ namespace MeowCursor
         {
             textRest -= dt; if (s.Text == null || !OnText(X, Y)) { textFor = 0; return false; }
             textFor += dt; if (textRest > 0 || textFor < (catV < 1.2 * h ? .5 : .9)) return false;
-            if (Doing == "notice" || Doing == "dizzy" || Doing == "purr" || Doing == "tap" || Doing == "roll" || Doing == "chase" && catV > 1.2 * h || Toy != null && Toy.Held) return false;
+            if (Doing == "notice" || Doing == "dizzy" || Doing == "purr" || Doing == "tap" || Doing == "roll" || Doing == "chase" && (catV > 1.2 * h || stillFor < .6) || Toy != null && Toy.Held) return false;
             if (Refuge(X, Y) != null) return true; textRest = 3; return false;                     // text everywhere: no point in fussing
         }
         /// <summary>Sees that she stands on text, is a little surprised and jumps to where nobody is reading.</summary>
@@ -332,19 +332,6 @@ namespace MeowCursor
             foreach (int q in Once("leap", 1.15)) { double t = Clamp((T / anims["leap"].Frames - .2) / .58, 0, 1); X = Lerp(x0, x, t); Y = Math.Max(Math.Min(s.Top + 1.3 * h, Math.Min(y0, y)), Lerp(y0, y, t) - 4 * up * t * (1 - t)); yield return q; }
             X = x; Y = y;
         }
-        /// <summary>Where to wait when the place beside the pointer has text on it, or null when it is clear.</summary>
-        double[] Aside()
-        {
-            if (s.Text == null) return null; double px = s.X, py = s.Y + .25 * h, d = Math.Max(1, PointerDist);
-            if (!OnText(px + (X - px) * .6 * h / d, py + (Y - py) * .6 * h / d)) return haven = null;
-            if (haven == null || Hyp(px - havenX, py - havenY) > .8 * h || Clock - havenAt > 2 || OnText(haven[0], haven[1])) 
-            {
-                haven = Refuge(px, py) ?? new[] { X, Y };
-                if (Covers(X, Y) == 0 && Hyp(X - px, Y - py) < 2.5 * Hyp(haven[0] - px, haven[1] - py) && !ClearWay(haven[0], haven[1])) haven = new[] { X, Y };      // not across the page for a few steps
-                havenX = px; havenY = py; havenAt = Clock;
-            }
-            return haven;
-        }
 
         // ------------------------------------------------------------------ with the pointer
         IEnumerable<int> Chase()
@@ -354,10 +341,8 @@ namespace MeowCursor
             while (stillFor < patience || going)
             {
                 if (typedAgo < 1 && stillFor > .6) yield break;                            // busy at the keyboard: off she goes
-                double d = PointerDist; var aside = Aside(); if (aside != null) d = Hyp(aside[0] - X, aside[1] - Y);
-                if (going ? d < (aside != null ? .08 : .75) * h : d > 1.25 * h) going = !going;
-                if (going && aside != null) Head(aside[0], aside[1], 15, 5.5);
-                else if (going) { double gx = X - s.X, gy = Y - s.Y - .25 * h, f = .6 * h / Math.Max(1, d); Head(s.X + gx * f, s.Y + .25 * h + gy * f, 15, 5.5); }
+                double d = PointerDist; if (going ? d < .75 * h : d > 1.25 * h) going = !going;
+                if (going) { double gx = X - s.X, gy = Y - s.Y - .25 * h, f = .6 * h / Math.Max(1, d); Head(s.X + gx * f, s.Y + .25 * h + gy * f, 15, 5.5); }
                 else if (s.LeftHeld && dragDist > 14 * s.Dpi) { Face(s.X, s.Y + .25 * h); Loop("grab", 1); }
                 else { Face(s.X, s.Y + .25 * h); Loop("idle", 1); }
                 yield return 0;

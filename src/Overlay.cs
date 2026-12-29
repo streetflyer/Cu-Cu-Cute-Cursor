@@ -196,7 +196,7 @@ namespace MeowCursor
                 s.X = p.X; s.Y = p.Y; s.Height = height; s.Dpi = dpi; s.Toys = st.Toys; s.Dark = DateTime.Now.Hour >= 19 || DateTime.Now.Hour < 6;
                 s.Left = mi.Work.L; s.Top = mi.Work.T; s.Right = mi.Work.R; s.Bottom = mi.Work.B;
                 s.Busy = gotCursor && (ci.hCursor == busyA || ci.hCursor == busyB);
-                s.Typing = Typed(now); s.Text = st.AvoidText ? text.Map : null;
+                s.Typing = Typed(now); s.Text = st.JumpOffText ? text.Map : null;
                 s.LeftDown = ldown && !grabbed; s.RightDown = rdown; s.MiddleDown = mdown; s.LeftHeld = lheld; s.Wheel = wheel; s.Volume = volume.TakeChange();
 #if LIVECHECK
                 if (Interlocked.Exchange(ref ProbeClick,0)==1) s.LeftDown=true;
@@ -231,8 +231,8 @@ namespace MeowCursor
                 float u = (float)(height / Body.Standing); brain.Step(dt, s); motion.Step(dt, brain, u);
                 foreach (var sound in brain.Sounds) voice.Play(sound); brain.Sounds.Clear(); voice.Purr(brain.Name == "purr");
 
-                DrawToy(u); DrawCat(st, activeId, now, u); Pictures++;
-                if (st.AvoidText) text.Look(mi.Work, s, brain, brain.Doing == "notice", Painted()); else text.Rest();
+                Fade(st, dt, height); DrawToy(u); DrawCat(st, activeId, now, u); Pictures++;
+                if (st.JumpOffText || st.FadeOnText) text.Look(mi.Work, s, brain, brain.Doing == "notice", Painted()); else text.Rest();
                 if (now > topAt)                                          // stay above menus that opened later, toy just below the cat
                 {
                     topAt = now + .25; Native.SetWindowPos(cat.Hwnd, (IntPtr)(-1), 0, 0, 0, 0, 0x1 | 0x2 | 0x10 | 0x400);
@@ -272,12 +272,20 @@ namespace MeowCursor
             dittoNext = now + 22 + dittoRng.NextDouble() * 20;
         }
 
+        double solid = 1; bool faded;                                    // solid: 1 is not see-through at all
+        /// <summary>Lets the text behind her shine through while she is on it.</summary>
+        void Fade(Settings st, double dt, double height)
+        {
+            var m = st.FadeOnText ? text.Map : null; faded = m != null && m.Under(brain.X, brain.Y, height) >= (faded ? 1 : 3);
+            double to = faded ? st.TextOpacity / 100.0 : 1; solid += (to - solid) * (1 - Math.Exp(-dt / .07)); if (Math.Abs(to - solid) < .004) solid = to;
+        }
+
         void DrawCat(Settings st, string activeId, double now, float u)
         {
             cat.Fit((int)Math.Ceiling(1.5 * u) + 3, (int)Math.Ceiling(1.75 * u) + 3, (int)Math.Ceiling(.8 * u) + 3); cat.Gfx.Clear(Color.Transparent);
             bool dittoFace = st.Character == "ditto" && activeId != "ditto";
             float poof = (float)((now - poofAt) / .48);
-            Scene.Cat(cat.Gfx, studio, motion, st.CoatFor(activeId), brain, cat.AX + brain.X - Math.Floor(brain.X), cat.AY + brain.Y - Math.Floor(brain.Y), u, dittoFace, poof, st.Shading); cat.Put(brain.X, brain.Y, true, 255);
+            Scene.Cat(cat.Gfx, studio, motion, st.CoatFor(activeId), brain, cat.AX + brain.X - Math.Floor(brain.X), cat.AY + brain.Y - Math.Floor(brain.Y), u, dittoFace, poof, st.Shading); cat.Put(brain.X, brain.Y, true, (byte)Math.Round(255 * solid));
         }
 
         void DrawToy(float u)
@@ -292,6 +300,7 @@ namespace MeowCursor
 #if LIVECHECK
         internal Func<POINT> ProbeTarget;
         internal int ProbeClick;
+        internal double Solid { get { return solid; } }
         internal double TextCost { get { return text.LastMs; } }
         internal string TextError { get { return text.Error; } }
         internal int TextCells() { var m = text.Map; return m == null ? -1 : m.Count(-1e6, -1e6, 1e6, 1e6); }

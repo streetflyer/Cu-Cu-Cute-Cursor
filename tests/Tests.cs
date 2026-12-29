@@ -410,11 +410,12 @@ namespace MeowCursor
             var dark=Settings.Parse(new Settings{DarkLink=true, Character="usagiGreen"}.Serialize());
             Check(dark.DarkLink && dark.ActiveCoat.Id=="darkLink" && dark.ActiveCoat.Eye==0xff243b,"Dark Link persists");
             Check(dark.CoatFor("usagi").Id=="usagi" && !Settings.Parse("character=usagiGreen").DarkLink,"Link colours isolated");
-            var s = new Settings { Toys = false, Sound = false, Volume = 15, Laser = false, AvoidText = false, Shading = false, Size = 120, Character = "ditto" };
+            var s = new Settings { Toys = false, Sound = false, Volume = 15, Laser = false, JumpOffText = true, FadeOnText = true, TextOpacity = 60, Shading = false, Size = 120, Character = "ditto" };
             s.DittoForms = new HashSet<string>(new[] { "rowlet", "usagi", "pikachu", "shin" });
             s.Coat = Coat.Presets[4].Clone(); s.Coat.Eye = 0x123456; var b = Settings.Parse(s.Serialize());
-            Check(b.Serialize() == s.Serialize() && !b.Shading && !b.AvoidText && Settings.Parse("size=90").AvoidText && b.Character == "ditto" && b.DittoForms.Count == 4 && b.DittoForms.Contains("pikachu") && b.DittoForms.Contains("shin") && !b.DittoForms.Contains("nyaoha"), "settings + shading + dittoForms survive a round trip");
+            Check(b.Serialize() == s.Serialize() && !b.Shading && b.JumpOffText && b.FadeOnText && b.TextOpacity == 60 && b.Character == "ditto" && b.DittoForms.Count == 4 && b.DittoForms.Contains("pikachu") && b.DittoForms.Contains("shin") && !b.DittoForms.Contains("nyaoha"), "settings + shading + dittoForms survive a round trip");
             Check(Settings.Parse("follow=False\nsize=90").Shading && Settings.Parse("follow=False\nsize=90").Size == 90 && Settings.Parse("follow=False\nsize=90").Character == Settings.DefaultCharacter && Settings.Parse("follow=False\nsize=90").DittoForms.Count == CharacterInfo.DittoTargets.Length, "version 1/2 settings still load with shading on and all ditto forms enabled");
+            var fresh = Settings.Parse("avoidText=True\ntextOpacity=0"); Check(!fresh.JumpOffText && !fresh.FadeOnText && fresh.TextOpacity == Settings.MinOpacity && !new Settings().JumpOffText && !new Settings().FadeOnText, "minding text is off until it is chosen, also after the earlier version");
             Check(Settings.Parse("character=bogus").Character == Settings.DefaultCharacter, "bad character is tamed");
             if (Settings.IsPublic) Check(Settings.Parse("character=cat").Character == "usagiGreen", "a saved cat falls back to the default character");
             Check(Settings.Parse("dittoForms=bogus,rowlet").DittoForms.Count == 1, "bad dittoForms are tamed"); Check(Settings.Parse("volume=900").Volume == 100, "bad volume is tamed"); Check(Settings.Parse("size=99999\nbase=zzz\n=\ngarbage\npattern=77").Size == Settings.MaxSize, "bad settings are tamed");
@@ -465,23 +466,28 @@ namespace MeowCursor
                 Write(r.S.Text, (int)Math.Max(0, r.B.X - 420), 0, (int)Math.Min(1920, r.B.X + 420), 1080); r.Until(q => q.B.Doing == "notice", 6); Check(r.B.Doing == "notice", who.Key + " notices the text, is " + r.B.Doing);
                 r.Until(q => q.B.Doing != "notice", 9); int a = r.Seen.IndexOf("startle"), b = a < 0 ? -1 : r.Seen.IndexOf("leap", a); Check(a >= 0 && b > a, who.Key + " is surprised, then jumps: " + string.Join(",", r.Seen)); Check(Under(r) == 0, who.Key + " lands clear of it, " + Under(r)); Check(!r.B.InBox && r.B.Sink == 0, "not in the box");
             }
-            // an ordinary page: a column of text in the middle, clear margins. A working day in short, with the pointer often in the text
-            double on = 0, all = 0, slow = 0; int jumps = 0;
+            // an ordinary page with clear margins, the pointer often in the text: she may follow it there, but does not stay once it rests
+            double on = 0, all = 0; int jumps = 0;
             for (int seed = 0; seed < 6; seed++)
             {
                 var r = new Rig(seed); r.S.Text = new TextMap(0, 0, 1920, 1080, 12); Write(r.S.Text, 480, 120, 1440, 960); bool was = false;
                 for (int i = 0; i < 60 * 300; i++)
                 {
-                    if (i % 900 < 40) { r.S.X = Math.Max(5, Math.Min(1900, r.S.X + (i / 900 % 2 == 0 ? 17 : -17))); r.S.Y = 200 + (i / 900 * 173) % 700; } r.S.Typing = i % 900 > 300 && i % 20 == 0; double x = r.B.X, y = r.B.Y; r.Tick(); if (i < 300) continue;
-                    all++; if (Under(r) >= 3) { on++; if (Math.Abs(r.B.X - x) + Math.Abs(r.B.Y - y) < 1) slow++; } bool now = r.B.Doing == "notice"; if (now && !was) jumps++; was = now;
+                    if (i % 900 < 40) { r.S.X = Math.Max(5, Math.Min(1900, r.S.X + (i / 900 % 2 == 0 ? 17 : -17))); r.S.Y = 200 + (i / 900 * 173) % 700; } r.S.Typing = i % 900 > 300 && i % 20 == 0; r.Tick(); if (i < 900) continue;
+                    if (i % 900 > 340) { all++; if (Under(r) >= 3) on++; } bool now = r.B.Doing == "notice"; if (now && !was) jumps++; was = now;
                 }
                 Check(r.Inside, "stays on the screen beside a page");
             }
-            Console.WriteLine("  beside a page of text she covers some of it {0:0.0}% of the time, standing still on it {1:0.0}%, and jumps {2} times in 30 minutes", on / all * 100, slow / all * 100, jumps); Check(on / all < .06, "hardly ever covers the page, " + on / all);
+            Console.WriteLine("  five seconds after the pointer stopped she covers some of a page {0:0.0}% of the time; {1} jumps in 30 minutes", on / all * 100, jumps); Check(on / all < .06, "hardly ever stays on the page, " + on / all); Check(jumps > 20, "jumps when the pointer rests, " + jumps);
+            // following is just as quick as without any text, also from the middle of the surprise and the jump
+            for (int seed = 0; seed < 8; seed++)
+            {
+                var a = new Rig(seed); var b = new Rig(seed); b.S.Text = new TextMap(0, 0, 1920, 1080, 12); Write(b.S.Text, 600, 0, 1920, 1080); a.S.X = b.S.X = 200; a.Wait(.3); b.Wait(.3); double apart = 0;
+                for (int i = 0; i < 240; i++) { a.S.X = b.S.X = 200 + i * 7; a.S.Y = b.S.Y = 500 + 200 * Math.Sin(i * .03); a.Tick(); b.Tick(); apart = Math.Max(apart, Math.Abs(a.B.X - b.B.X) + Math.Abs(a.B.Y - b.B.Y)); } Check(apart == 0, "follows onto text exactly as anywhere else, " + apart);
+                b.Until(z => z.B.Doing == "notice", 3); Check(b.B.Doing == "notice", "then notices it, " + b.B.Doing); b.Wait(.3 + seed * .3); double x = b.S.X; int wait = 0; while (wait < 60 && b.B.Doing != "chase") { b.S.X -= 12; b.Tick(); wait++; } Check(wait <= 14, "comes at once from the surprise or the jump, after " + wait + " pictures");
+            }
             // nowhere to go: she does not fuss
             var f = new Rig(3); f.S.Text = new TextMap(0, 0, 1920, 1080, 12); Write(f.S.Text, 0, 0, 1920, 1080); f.Type(120); int fuss = f.Seen.FindAll(n => n == "startle").Count; Check(fuss < 4, "a screen full of text does not make her jump about, " + fuss); Check(f.Inside, "stays on that screen, too");
-            // pointer resting in the text: she waits at its edge instead of on it
-            f = new Rig(4); f.S.Text = new TextMap(0, 0, 1920, 1080, 12); Write(f.S.Text, 600, 0, 1920, 1080); f.S.X = 300; f.Wait(1); f.Move(1500, 0, .5); f.Until(z => z.B.Doing == "chase" && z.B.Name == "idle", 4); Check(Under(f) == 0 && f.B.X > 350, "waits at the edge of the text, " + f.B.X + " covers " + Under(f));
             // the jump itself is smooth
             double hop = 0; string what = ""; foreach (var who in Body.LoadCast()) for (int seed = 0; seed < 2; seed++)
             {

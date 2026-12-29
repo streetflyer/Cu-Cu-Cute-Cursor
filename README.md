@@ -33,9 +33,9 @@ A fan-made 3D sticker desktop buddy app for **Windows 10 & 11** + a real-time **
 - **Customise Tab:** Give Ciko and Iora a new costume, hairstyle, eyes, eyebrows, eyelashes, nose and mouth, resize each part of the face, and recolour them. Every other buddy can be recoloured. Each look is remembered per buddy, with one click back to the original.
 - **Low-Lag Mode (`Shading` toggle):** Enabled by default (`ON`) for soft cel-shading and floor shadows. Turn `Shading` **OFF** in Behaviour or the tray menu to skip shadow/blur passes and cut GPU load dramatically while keeping crisp outlines and full refresh rate.
 - **Reliable `Ctrl+Alt+M` Hotkey:** Instant hide/summon toggle with automatic zero-hook fallback when other apps (such as NVIDIA Overlay or Discord) claim the global shortcut.
-- **Keeps Off Your Text:** When text turns up under a character, it looks at it, is a little surprised and jumps to a clear spot. It waits beside a page instead of on it. Switch it off with `Keep off text` in the settings or the tray menu.
+- **Options for Text:** In the `Options` tab, let a character jump away when there is text underneath (it notices, is a little surprised and jumps to a clear spot once the cursor rests), or turn see-through at the opacity you choose. Both are off by default, and either way it follows the cursor at once.
 - **Interactive Toys & Voices:** Yarn ball (pick up & throw), wind-up mouse, butterfly, cardboard box, and cushion; auto-mutes and hides during full-screen games/video.
-- **100% Offline & Private:** Zero telemetry, zero network requests, never records keystrokes. To keep off text, the app looks at small parts of the screen in memory for the *pattern* of text; it never recognises letters and never saves or sends any of it.
+- **100% Offline & Private:** Zero telemetry, zero network requests, never records keystrokes. Only when one of the text options is on, the app looks at small parts of the screen in memory for the *pattern* of text; it never recognises letters and never saves or sends any of it.
 - **Settings Migration:** Stored in `%APPDATA%\Cu-Cu-Cute-Cursor\settings.ini` (auto-migrates from earlier `TheThingCursor` / `MeowCursor` / `MeowCursorGreen` folders).
 
 ---

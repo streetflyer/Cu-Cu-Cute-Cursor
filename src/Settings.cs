@@ -129,14 +129,15 @@ namespace MeowCursor
 
         public bool DarkLink;
         static readonly Coat Shadow = new Coat("darkLink","ดาร์กลิงก์","Dark Link",Pattern.Calico,0x4B5458,0x41494D,0x121418,0xFF243B,false);
-        public bool Enabled = true, Toys = true, Sound = true, Laser = true, HideFullscreen = true, AvoidText = true, Shading = true, Thai = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "th";
+        public bool Enabled = true, Toys = true, Sound = true, Laser = true, HideFullscreen = true, JumpOffText = false, FadeOnText = false, Shading = true, Thai = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "th";
+        public int TextOpacity = 35;                  // in percent, while she stands on text and FadeOnText is on
         public int Volume = 50;                       // of her voice, 0-100
         public int Size = 88;                         // height of a standing cat in px at 100% scaling
         public string Character = DefaultCharacter;
         public HashSet<string> DittoForms = new HashSet<string>(CharacterInfo.DittoTargets);
         public Coat Coat = Coat.Presets[0].Clone();
 
-        public const int MinSize = 48, MaxSize = 200;
+        public const int MinSize = 48, MaxSize = 200, MinOpacity = 10, MaxOpacity = 90;
         public bool IsCat { get { return Character == "cat"; } }
         public Coat ActiveCoat { get { return CoatFor(Character); } }
         public Coat CoatFor(string id) { if (DarkLink && id=="usagiGreen") return Shadow; var info = CharacterInfo.Find(id); return info.FixedCoat == null ? Coat : looks.ContainsKey(id) ? Dressed(info) : info.FixedCoat; }
@@ -162,7 +163,7 @@ namespace MeowCursor
             var df = new List<string>();
             foreach (var id in CharacterInfo.DittoTargets) if (DittoForms.Contains(id)) df.Add(id);
             var lines = new List<string>(new[] {
-                "darkLink=" + DarkLink, "enabled=" + Enabled, "toys=" + Toys, "sound=" + Sound, "volume=" + Volume, "laser=" + Laser, "hideFullscreen=" + HideFullscreen, "avoidText=" + AvoidText, "shading=" + Shading, "thai=" + Thai, "size=" + Size,
+                "darkLink=" + DarkLink, "enabled=" + Enabled, "toys=" + Toys, "sound=" + Sound, "volume=" + Volume, "laser=" + Laser, "hideFullscreen=" + HideFullscreen, "jumpOffText=" + JumpOffText, "fadeOnText=" + FadeOnText, "textOpacity=" + TextOpacity, "shading=" + Shading, "thai=" + Thai, "size=" + Size,
                 "character=" + Character, "dittoForms=" + string.Join(",", df.ToArray()),
                 "coat=" + Coat.Id, "pattern=" + Coat.Pattern, "base=" + Coat.Base.ToString("X6"), "mark=" + Coat.Mark.ToString("X6"),
                 "mark2=" + Coat.Mark2.ToString("X6"), "eye=" + Coat.Eye.ToString("X6"), "white=" + Coat.White });
@@ -181,10 +182,11 @@ namespace MeowCursor
                 if (i > 0) d[line.Substring(0, i).Trim()] = line.Substring(i + 1).Trim();
             }
             Bool(d, "darkLink", ref s.DarkLink); Bool(d, "enabled", ref s.Enabled); Bool(d, "toys", ref s.Toys); Bool(d, "sound", ref s.Sound); Bool(d, "laser", ref s.Laser);
-            Bool(d, "avoidText", ref s.AvoidText);
+            Bool(d, "jumpOffText", ref s.JumpOffText); Bool(d, "fadeOnText", ref s.FadeOnText);       // an earlier avoidText=True is ignored on purpose: both start switched off
             Bool(d, "hideFullscreen", ref s.HideFullscreen); Bool(d, "shading", ref s.Shading); Bool(d, "thai", ref s.Thai); Bool(d, "white", ref s.Coat.White);
             string v; int n; Pattern p;
             if (d.TryGetValue("size", out v) && int.TryParse(v, out n)) s.Size = Math.Max(MinSize, Math.Min(MaxSize, n));
+            if (d.TryGetValue("textOpacity", out v) && int.TryParse(v, out n)) s.TextOpacity = Math.Max(MinOpacity, Math.Min(MaxOpacity, n));
             if (d.TryGetValue("volume", out v) && int.TryParse(v, out n)) s.Volume = Math.Max(0, Math.Min(100, n));
             if (d.TryGetValue("character", out v)) s.Character = CharacterInfo.Find(v).Id;
             if (d.TryGetValue("dittoForms", out v))

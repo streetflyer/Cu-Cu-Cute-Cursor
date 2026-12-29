@@ -25,6 +25,8 @@ namespace MeowCursor
             for (int y = c; y <= d; y++) for (int x = a, o = y * W + a; x <= b; x++, o++) n += cells[o];
             return n;
         }
+        /// <summary>How many cells of text a character of this height covers, standing at x, y.</summary>
+        public int Under(double x, double y, double h) { return Count(x - .6 * h, y - 1.12 * h, x + .6 * h, y + .12 * h); }
         /// <summary>The middle of the text in this part of the screen, or null.</summary>
         public double[] Middle(double x0, double y0, double x1, double y1)
         {
