@@ -5,6 +5,7 @@ using System.IO;
 
 namespace MeowCursor
 {
+    enum PointerStyle { Normal, Laser, Pencil }
     enum Pattern { Solid, Tabby, Calico, Points }
 
     /// <summary>Everything needed to paint a cat. Colours are 0xRRGGBB.</summary>
@@ -95,6 +96,10 @@ namespace MeowCursor
                 new Coat("iora", "ไอโอร่า", "Iora", Pattern.Solid, 0xFDD8BD, 0xF198B2, 0xCBB9EB, 0x322126, false),
                 "เด็กหญิงในเสื้อกันฝนกระต่ายสีมุก ขี้เล่น หัวเราะคิกคัก กลัวความมืด และไม่ชอบกลิ่นแรง",
                 "A girl in a pearly bunny raincoat. Giggles, sneaks up on you, has bright ideas, fears the dark and flees strong smells."),
+            new CharacterInfo("rera", "เรร่า", "Rera", "rera3d.bin", true,
+                new Coat("rera", "เรร่า", "Rera", Pattern.Solid, 0xFBD5B8, 0x3E404C, 0x3569C4, 0x2B1E22, false),
+                "แม่มดน้อยช่างประดิษฐ์ ขี่ไม้กวาดตามเมาส์ ร่ายเวท แปลงร่างเป็นอีกา ชอบวาดรูปและถักไหมพรม แต่กลัวแมลง เมาส์กลายเป็นดินสอเมื่ออยู่กับเธอ",
+                "A young witch who loves making things. Follows you on a broom, casts spells, turns into a raven, and is afraid of bugs. Your pointer becomes a pencil."),
             new CharacterInfo("ditto", "เมตามอน", "Ditto", "ditto3d.bin", true,
                 new Coat("ditto", "เมตามอน", "Ditto", Pattern.Solid, 0xB68EE4, 0x986FD0, 0xF18377, 0x342118, false),
                 "เยลลี่ม่วงเด้งดึ๋งสไตล์ Pokopia แปลงร่างเป็นตัวละครอื่นที่ติ๊กเลือกไว้ได้ แต่ยังเป็นหน้าเมตามอน •‿•",
@@ -102,9 +107,9 @@ namespace MeowCursor
         };
 
 #if PUBLIC_RELEASE
-        public static readonly string[] DittoTargets = { "chiikawa", "hachiware", "usagi", "usagiGreen", "nyaoha", "rowlet", "pikachu", "momonga", "shin", "ciko", "iora" };
+        public static readonly string[] DittoTargets = { "chiikawa", "hachiware", "usagi", "usagiGreen", "nyaoha", "rowlet", "pikachu", "momonga", "shin", "ciko", "iora", "rera" };
 #else
-        public static readonly string[] DittoTargets = { "cat", "chiikawa", "hachiware", "usagi", "usagiGreen", "nyaoha", "rowlet", "pikachu", "momonga", "shin", "ciko", "iora" };
+        public static readonly string[] DittoTargets = { "cat", "chiikawa", "hachiware", "usagi", "usagiGreen", "nyaoha", "rowlet", "pikachu", "momonga", "shin", "ciko", "iora", "rera" };
 #endif
 
         public static CharacterInfo Find(string id)
@@ -130,6 +135,15 @@ namespace MeowCursor
         public bool DarkLink;
         static readonly Coat Shadow = new Coat("darkLink","ดาร์กลิงก์","Dark Link",Pattern.Calico,0x4B5458,0x41494D,0x121418,0xFF243B,false);
         public bool Enabled = true, Toys = true, Sound = true, Laser = true, HideFullscreen = true, JumpOffText = false, FadeOnText = false, Shading = true, Thai = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "th";
+        public const string PencilFan = "rera";       // who brings a pointer of her own
+        public bool Pencil = false;                   // the pencil for everybody else; goes before Laser
+        public PointerStyle FanPointer = PointerStyle.Pencil;       // kept apart, so that the other choice is still there when she leaves
+        /// <summary>The pointer that goes with the chosen character.</summary>
+        public PointerStyle Pointing
+        {
+            get { return Character == PencilFan ? FanPointer : Pencil ? PointerStyle.Pencil : Laser ? PointerStyle.Laser : PointerStyle.Normal; }
+            set { if (Character == PencilFan) FanPointer = value; else { Pencil = value == PointerStyle.Pencil; if (!Pencil) Laser = value == PointerStyle.Laser; } }
+        }
         public int TextOpacity = 35;                  // in percent, while she stands on text and FadeOnText is on
         public int Volume = 50;                       // of her voice, 0-100
         public int Size = 88;                         // height of a standing cat in px at 100% scaling
@@ -163,7 +177,7 @@ namespace MeowCursor
             var df = new List<string>();
             foreach (var id in CharacterInfo.DittoTargets) if (DittoForms.Contains(id)) df.Add(id);
             var lines = new List<string>(new[] {
-                "darkLink=" + DarkLink, "enabled=" + Enabled, "toys=" + Toys, "sound=" + Sound, "volume=" + Volume, "laser=" + Laser, "hideFullscreen=" + HideFullscreen, "jumpOffText=" + JumpOffText, "fadeOnText=" + FadeOnText, "textOpacity=" + TextOpacity, "shading=" + Shading, "thai=" + Thai, "size=" + Size,
+                "darkLink=" + DarkLink, "enabled=" + Enabled, "toys=" + Toys, "sound=" + Sound, "volume=" + Volume, "laser=" + Laser, "pencil=" + Pencil, "fanPointer=" + FanPointer, "hideFullscreen=" + HideFullscreen, "jumpOffText=" + JumpOffText, "fadeOnText=" + FadeOnText, "textOpacity=" + TextOpacity, "shading=" + Shading, "thai=" + Thai, "size=" + Size,
                 "character=" + Character, "dittoForms=" + string.Join(",", df.ToArray()),
                 "coat=" + Coat.Id, "pattern=" + Coat.Pattern, "base=" + Coat.Base.ToString("X6"), "mark=" + Coat.Mark.ToString("X6"),
                 "mark2=" + Coat.Mark2.ToString("X6"), "eye=" + Coat.Eye.ToString("X6"), "white=" + Coat.White });
@@ -181,10 +195,11 @@ namespace MeowCursor
                 int i = line.IndexOf('=');
                 if (i > 0) d[line.Substring(0, i).Trim()] = line.Substring(i + 1).Trim();
             }
-            Bool(d, "darkLink", ref s.DarkLink); Bool(d, "enabled", ref s.Enabled); Bool(d, "toys", ref s.Toys); Bool(d, "sound", ref s.Sound); Bool(d, "laser", ref s.Laser);
+            Bool(d, "darkLink", ref s.DarkLink); Bool(d, "enabled", ref s.Enabled); Bool(d, "toys", ref s.Toys); Bool(d, "sound", ref s.Sound); Bool(d, "laser", ref s.Laser); Bool(d, "pencil", ref s.Pencil);
             Bool(d, "jumpOffText", ref s.JumpOffText); Bool(d, "fadeOnText", ref s.FadeOnText);       // an earlier avoidText=True is ignored on purpose: both start switched off
             Bool(d, "hideFullscreen", ref s.HideFullscreen); Bool(d, "shading", ref s.Shading); Bool(d, "thai", ref s.Thai); Bool(d, "white", ref s.Coat.White);
-            string v; int n; Pattern p;
+            string v; int n; Pattern p; PointerStyle ps;
+            if (d.TryGetValue("fanPointer", out v) && Enum.TryParse(v, out ps) && Enum.IsDefined(typeof(PointerStyle), ps)) s.FanPointer = ps;
             if (d.TryGetValue("size", out v) && int.TryParse(v, out n)) s.Size = Math.Max(MinSize, Math.Min(MaxSize, n));
             if (d.TryGetValue("textOpacity", out v) && int.TryParse(v, out n)) s.TextOpacity = Math.Max(MinOpacity, Math.Min(MaxOpacity, n));
             if (d.TryGetValue("volume", out v) && int.TryParse(v, out n)) s.Volume = Math.Max(0, Math.Min(100, n));

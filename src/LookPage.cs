@@ -26,6 +26,8 @@ namespace MeowCursor
             { "fur", "สีตัว|Body" }, { "patch", "ลาย|Markings" }, { "pale", "ท้องและปาก|Belly" }, { "skin", "สีผิว|Skin" }, { "cheek", "แก้ม|Cheeks" }, { "earIn", "ในหูและอุ้งเท้า|Ears and paws" },
             { "outfit", "ชุด|Outfit" }, { "trim", "ขอบและลาย|Trim" }, { "trousers", "กางเกง|Trousers" }, { "shoes", "รองเท้า|Shoes" }, { "colour", "สี|Colour" },
             { "own", "แบบเดิม|Original" }, { "none", "ไม่มี|None" }, { "ciko costume own", "โบว์|Bow tie" }, { "iora costume own", "กันฝนกระต่าย|Bunny raincoat" }, { "ciko lash own", "เปลือกตาเรียบ|Flat eyelids" },
+            { "rera costume own", "ชุดแม่มด|Witch robe" }, { "flyer", "นักบิน|Flying robe" }, { "bunny", "หมวกกระต่าย|Bunny hat" }, { "ballet", "บัลเลต์|Ballet" }, { "tracksuit", "ชุดวอร์ม|Tracksuit" }, { "artist", "จิตรกร|Artist" }, { "pyjamas", "ชุดนอน|Pyjamas" }, { "hoodie", "ฮู้ดดี้|Hoodie" }, { "raincoat", "กันฝนกระต่าย|Bunny raincoat" },
+            { "wavy", "ลอน|Wavy" }, { "bob", "บ๊อบ|Bob" }, { "ponytail", "หางม้า|Ponytail" }, { "braids", "ถักเปีย|Braids" },
             { "bell", "กระดิ่ง|Bell collar" }, { "scarf", "ผ้าพันคอ|Scarf" }, { "sweater", "สเวตเตอร์|Sweater" }, { "cape", "ผ้าคลุม|Cape" }, { "frog", "กันฝนกบ|Frog raincoat" }, { "bear", "กันฝนหมี|Bear raincoat" }, { "dress", "เดรสดาว|Star dress" }, { "pinafore", "เอี๊ยมยีนส์|Denim pinafore" },
             { "tuft", "จุก|Tuft" }, { "fringe", "หน้าม้า|Fringe" }, { "swept", "ปัดข้าง|Side-swept" }, { "mohawk", "โมฮอว์ก|Mohawk" }, { "curls", "หยิก|Curls" }, { "long", "ยาว|Long" }, { "parted", "แสกกลาง|Middle parting" }, { "pigtails", "ผมแกละ|Pigtails" }, { "buns", "มวยคู่|Two buns" },
             { "round", "กลมโต|Big and round" }, { "tall", "รี|Tall" }, { "almond", "ตาแมว|Cat eyes" }, { "sleepy", "ง่วง|Sleepy" }, { "star", "ดาว|Starry" },
@@ -73,7 +75,7 @@ namespace MeowCursor
             bool dark = LookId == "usagiGreen" && s.DarkLink; var zones = dark || info.FixedCoat == null ? new Dictionary<string, int>() : body.Colours(info.FixedCoat); if (w != null) foreach (var z in w.Zones(look)) zones[z.Key] = z.Value;
             F<TextBlock>("LookName").Text = s.L(info.Th, info.En); F<Button>("LookReset").Visibility = look.Empty ? Visibility.Collapsed : Visibility.Visible;
             F<TextBlock>("LookNote").Visibility = w == null ? Visibility.Visible : Visibility.Collapsed;
-            F<TextBlock>("LookNote").Text = dark ? s.L("ปิดดาร์กลิงก์ก่อนเพื่อเปลี่ยนสี", "Turn Dark Link off to change the colours.") : s.L("ตัวละครนี้เปลี่ยนได้เฉพาะสี ซิโกะและไอโอร่าเปลี่ยนชุด ทรงผม และใบหน้าได้", "Only colours can change on this character. Ciko and Iora also have costumes, hair and faces to choose from.");
+            F<TextBlock>("LookNote").Text = dark ? s.L("ปิดดาร์กลิงก์ก่อนเพื่อเปลี่ยนสี", "Turn Dark Link off to change the colours.") : s.L("ตัวละครนี้เปลี่ยนได้เฉพาะสี ซิโกะ ไอโอร่า และเรร่าเปลี่ยนชุด ทรงผม และใบหน้าได้", "Only colours can change on this character. Ciko, Iora and Rera also have costumes, hair and faces to choose from.");
             foreach (var row in lookRows)
             {
                 var options = row.Slot == null || w == null ? new List<string>() : w.Options(row.Slot);

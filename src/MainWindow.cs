@@ -33,6 +33,16 @@ namespace MeowCursor
             new[] { "idea", "คิดออกแล้ว", "Idea", "คิดอยู่ครู่หนึ่งแล้วก็นึกออก", "Thinks it over, then the idea pops up" },
             new[] { "smelly", "เหม็นจัง", "Strong smell", "ปิดจมูก โบกมือไล่กลิ่น แล้ววิ่งหนี", "Holds the nose, fans the smell away and runs off" },
             new[] { "spooked", "กลัวความมืด", "Afraid of the dark", "วิ่งมาหาเมาส์แล้วนั่งตัวสั่น เกิดบ่อยขึ้นหลังหนึ่งทุ่ม", "Runs to the pointer and huddles, more often after 7 pm" },
+            new[] { "cast", "ร่ายเวท", "Cast a spell", "วาดไม้กายสิทธิ์เป็นวงแล้วเสกดาวออกมา", "The wand draws a ring of light that bursts into stars" },
+            new[] { "bird_in", "แปลงร่างเป็นอีกา", "Turn into a raven", "หมุนตัวในแสงเวทแล้วกลายเป็นอีกาใส่หมวก", "Spins in a cloud of magic and becomes a raven with a hat" },
+            new[] { "bird_fly", "อีกาบิน", "Raven flying", "บินตามเมาส์ตอนเป็นอีกา", "Follows your mouse on the wing" },
+            new[] { "bird_idle", "อีกาเกาะ", "Raven resting", "เอียงคอมองแล้วกระโดดเบาๆ", "Looks around and hops" },
+            new[] { "bird_out", "กลับร่างเดิม", "Turn back", "ขนนกปลิวแล้วกลับมาเป็นเรร่า", "Feathers fly and Rera is back" },
+            new[] { "draw", "วาดรูป", "Draw", "นั่งวาดในสมุดสเก็ตช์ เงยหน้ามองแบบบ้าง", "Sketches, looking up now and then" },
+            new[] { "craft", "งานประดิษฐ์", "Craft", "พับดาวกระดาษ มีกาวกับกระดาษวางรอบตัว", "Folds a paper star among glue and paper" },
+            new[] { "knit", "ถักไหมพรม", "Knit", "ถักผ้าพันคอลายทาง", "Knits something striped" },
+            new[] { "scrap", "ทำสมุดภาพ", "Scrapbook", "ติดรูปกับสติกเกอร์ลงสมุด", "Sticks photos and hearts into an album" },
+            new[] { "buggy", "กลัวแมลง", "Afraid of bugs", "เจอแมลงแล้วร้องกรี๊ด จากนั้นขี่ไม้กวาดหนี", "Spots a bug, squeals and flies off on the broom" },
             new[] { "hero", "ฮีโร่", "Hero", "ตั้งท่าฮีโร่แล้วเชิดหน้า", "Strike a heroic pose" },
             new[] { "groove", "เต้นโยก", "Side step", "ก้าวข้างแล้วสลับไหล่", "Step and sway" },
             new[] { "idle", "ยืนเล่น", "Idle", "เมื่อเมาส์หยุด", "When the mouse stops" },
@@ -67,6 +77,7 @@ namespace MeowCursor
             new[] { "wake", "ตื่น", "Wake up", "หลังงีบ หรือเมื่อเมาส์ขยับ", "After a nap, or when the mouse moves" },
             new[] { "dance", "เต้นอู้อูนานายะฮ่า", "U-una-na dance", "ท่าเต้นเวลาว่างของอุซางิพร้อมเสียงร้อง", "Usagi's chaotic idle dance with voice" },
         };
+        static readonly Dictionary<PointerStyle, string> PtrCards = new Dictionary<PointerStyle, string> { { PointerStyle.Laser, "PtrLaser" }, { PointerStyle.Pencil, "PtrPencil" }, { PointerStyle.Normal, "PtrNormal" } };
         public static readonly string[][] ToyList =
         {
             new[] { "Yarn", "ไหมพรม", "Yarn ball" }, new[] { "Mouse", "หนูไขลาน", "Toy mouse" }, new[] { "Butterfly", "ผีเสื้อ", "Butterfly" }, new[] { "Box", "กล่อง", "Box" }, new[] { "Cushion", "เบาะ", "Cushion" },
@@ -104,6 +115,7 @@ namespace MeowCursor
 
             previewRequest=ask; BuildChars(); BuildDittoChecks(ask); if (!Settings.IsPublic) BuildCoats(); BuildToys(ask); BuildPoses(); BuildCompass(); BuildLook();
             using (var dot = Pointer.Draw(64, false)) F<Image>("LaserPic").Source = ToSource(dot);
+            using (var pen = Pointer.Pencil(96, Pointer.Extra.None)) F<Image>("PencilPic").Source = ToSource(pen);
             if (Settings.IsPublic)
             {
                 F<Border>("PublicCredit").Visibility = Visibility.Visible;
@@ -125,7 +137,7 @@ namespace MeowCursor
             Bind("Enabled", delegate(bool v) { s.Enabled = v; }); Bind("Shading", delegate(bool v) { s.Shading = v; }); Bind("JumpText", delegate(bool v) { s.JumpOffText = v; }); Bind("FadeText", delegate(bool v) { s.FadeOnText = v; }); Bind("HideFull", delegate(bool v) { s.HideFullscreen = v; }); Bind("AutoStart", Program.SetAutoStart);
             Bind("Toys", delegate(bool v) { s.Toys = v; }); Bind("Sound", delegate(bool v) { s.Sound = v; }); F<Button>("Hear").Click += delegate { ask("meow"); };
             F<Slider>("Volume").ValueChanged += delegate(object o, RoutedPropertyChangedEventArgs<double> e) { if (loading) return; s.Volume = (int)e.NewValue; Changed(); };
-            Bind("PtrLaser", delegate(bool v) { s.Laser = v; });
+            foreach (var ptr in PtrCards) { var style = ptr.Key; F<RadioButton>(ptr.Value).Checked += delegate { if (loading) return; s.Pointing = style; Changed(); }; }
             F<Slider>("Opacity").ValueChanged += delegate(object o, RoutedPropertyChangedEventArgs<double> e) { if (loading) return; s.TextOpacity = (int)e.NewValue; Changed(); };
             F<Slider>("Size").ValueChanged += delegate(object o, RoutedPropertyChangedEventArgs<double> e) { if (loading) return; s.Size = (int)e.NewValue; Changed(); };
 
@@ -171,7 +183,7 @@ namespace MeowCursor
             F<CheckBox>("White").IsChecked = s.Coat.White; F<CheckBox>("Enabled").IsChecked = s.Enabled; F<CheckBox>("Shading").IsChecked = s.Shading; F<CheckBox>("JumpText").IsChecked = s.JumpOffText; F<CheckBox>("FadeText").IsChecked = s.FadeOnText; F<Slider>("Opacity").Value = s.TextOpacity; F<TextBlock>("OpacityText").Text = s.TextOpacity + "%"; F<StackPanel>("OpacityBox").IsEnabled = s.FadeOnText; F<StackPanel>("OpacityBox").Opacity = s.FadeOnText ? 1 : .4; F<CheckBox>("HideFull").IsChecked = s.HideFullscreen; F<CheckBox>("AutoStart").IsChecked = Program.GetAutoStart();
             F<CheckBox>("Toys").IsChecked = s.Toys; F<CheckBox>("Sound").IsChecked = s.Sound; F<Slider>("Volume").Value = s.Volume; F<TextBlock>("VolumeText").Text = s.Volume + "%";
             F<StackPanel>("VolumeBox").IsEnabled = s.Sound; F<StackPanel>("VolumeBox").Opacity = s.Sound ? 1 : .4; foreach (var b in toyButtons) { b.IsEnabled = s.Enabled; b.Opacity = s.Enabled ? 1 : .4; }
-            F<RadioButton>(s.Laser ? "PtrLaser" : "PtrNormal").IsChecked = true;
+            F<RadioButton>(PtrCards[s.Pointing]).IsChecked = true; F<TextBlock>("PtrNote").Visibility = s.Character == Settings.PencilFan ? Visibility.Visible : Visibility.Collapsed;
             F<Slider>("Size").Value = s.Size; F<TextBlock>("SizeText").Text = s.Size + " px";
             Paint("ColBase", s.Coat.Base); Paint("ColMark", s.Coat.Mark); Paint("ColMark2", s.Coat.Mark2); Paint("ColEye", s.Coat.Eye);
             F<Button>("ColMark").Visibility = s.Coat.Pattern == Pattern.Solid ? Visibility.Collapsed : Visibility.Visible;
@@ -241,8 +253,8 @@ namespace MeowCursor
                 {
                     using (var g = Gdi.Graphics.FromImage(crop))
                     {
-                        float u = info.Id == "cat" || info.Id == "nyaoha" ? 136 : info.Id=="pikachu" ? 126 : info.Id=="momonga" ? 115 : info.Id=="shin" || info.Id=="ciko" ? 122 : info.Id=="iora" ? 116 : info.Id.StartsWith("usagi") ? 132 : info.Id == "rowlet" ? 152 : 148;
-                        int yOff = info.Id == "cat" || info.Id == "nyaoha" ? 178 : info.Id=="shin" || info.Id=="ciko" || info.Id=="iora" ? 181 : info.Id.StartsWith("usagi") ? 176 : 166;
+                        float u = info.Id == "cat" || info.Id == "nyaoha" ? 136 : info.Id=="pikachu" ? 126 : info.Id=="momonga" ? 115 : info.Id=="shin" || info.Id=="ciko" ? 122 : info.Id=="iora" || info.Id=="rera" ? 116 : info.Id.StartsWith("usagi") ? 132 : info.Id == "rowlet" ? 152 : 148;
+                        int yOff = info.Id == "cat" || info.Id == "nyaoha" ? 178 : info.Id=="shin" || info.Id=="ciko" || info.Id=="iora" || info.Id=="rera" ? 181 : info.Id.StartsWith("usagi") ? 176 : 166;
                         var pic = studio.Draw(pose, coat, u, 0, 0);
                         g.DrawImageUnscaled(pic, 90 - studio.AX, yOff - studio.AY);
                     }
@@ -380,7 +392,7 @@ namespace MeowCursor
             Motion.Spring(ref angle, ref spin, aim, 12, Math.Max(.001, dt)); motion.Preview(Math.Max(.001, dt), a.Name, Math.Min(t, a.Loop ? t : a.Frames - 1), angle, spin); float u = (float)((On("TabLook") ? 236 : 192) * k);       // closer by while dressing
             string activeId = s.Character == "ditto" ? dittoPreview : s.Character;
             bool dittoFace = s.Character == "ditto" && dittoPreview != "ditto";
-            var pic = studio.Draw(motion, s.CoatFor(activeId), u, 0, 0, dittoFace, s.Shading); gfx.Clear(Gdi.Color.Transparent); gfx.DrawImageUnscaled(pic, w / 2 - studio.AX, (int)(h * .74) - studio.AY);
+            var pic = studio.Draw(motion, s.CoatFor(activeId), u, 0, 0, dittoFace, s.Shading); gfx.Clear(Gdi.Color.Transparent); Fx.Magic(gfx, motion, clock, w / 2, (int)(h * .74), u); gfx.DrawImageUnscaled(pic, w / 2 - studio.AX, (int)(h * .74) - studio.AY);
             Fx.Draw(gfx, a.Name, Math.Min(t, a.Frames - .01), a.Frames, motion, clock, w / 2, (int)(h * .74), u);
             float poof = (float)((clock - poofAt) / .48); if (poof > 0f && poof < 1f) Fx.DrawPoof(gfx, poof, w / 2, (int)(h * .74), u);
             gfx.Flush(Gdi.Drawing2D.FlushIntention.Sync);

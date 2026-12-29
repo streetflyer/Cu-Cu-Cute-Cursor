@@ -509,8 +509,8 @@ namespace MeowCursor
                     using (var bmp = new Bitmap(200, 200, PixelFormat.Format32bppPArgb))
                     using (var g = Graphics.FromImage(bmp))
                     {
-                        float u = info.Id == "nyaoha" ? 132 : info.Id == "pikachu" ? 124 : info.Id == "momonga" ? 112 : info.Id == "shin" ? 118 : info.Id.StartsWith("usagi") ? 128 : info.Id == "rowlet" ? 148 : 144;
-                        int yOff = info.Id == "nyaoha" ? 168 : info.Id == "shin" ? 174 : info.Id.StartsWith("usagi") ? 168 : 158;
+                        float u = info.Id == "rera" ? 104 : info.Id == "nyaoha" ? 132 : info.Id == "pikachu" ? 124 : info.Id == "momonga" ? 112 : info.Id == "shin" ? 118 : info.Id.StartsWith("usagi") ? 128 : info.Id == "rowlet" ? 148 : 144;
+                        int yOff = info.Id == "rera" ? 176 : info.Id == "nyaoha" ? 168 : info.Id == "shin" ? 174 : info.Id.StartsWith("usagi") ? 168 : 158;
                         var pic = sp.Draw(mo, coat, u, 0, 0, false, true);
                         g.DrawImageUnscaled(pic, 100 - sp.AX, yOff - sp.AY);
                         bmp.Save(Path.Combine(thumbs, info.Id + ".png"), ImageFormat.Png);

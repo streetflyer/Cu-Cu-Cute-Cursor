@@ -23,6 +23,7 @@ A fan-made 3D sticker desktop buddy app for **Windows 10 & 11** + a real-time **
 | **Shin-chan** | Continuous scroll-wheel somersaults, Hip Dance, hero pose & wave |
 | **Ciko** | Cool lilac cat in a red bow tie: walks tall, stalks on all fours, waves a paw & cheers |
 | **Iora** | Girl in a pearly bunny raincoat: giggles, sneaks up and says boo, has bright ideas, huddles by your cursor after dark & flees strong smells |
+| **Rera** | Young witch who loves making things: follows you on a flying broom, casts spells, turns into a raven, draws, crafts, knits & keeps a scrapbook, and squeals at bugs. Your pointer becomes a pencil while Rera is chosen |
 | **Ditto (Metamon)** | Pokopia jelly that transforms into any checked buddy while keeping Ditto's `• ‿ •` face |
 
 ---
@@ -30,7 +31,8 @@ A fan-made 3D sticker desktop buddy app for **Windows 10 & 11** + a real-time **
 ## Key Features
 
 - **Full Monitor Refresh Rate:** Live OpenGL 3.3 skinning, smooth spring-driven head/tail physics, pose blending, and die-cut sticker outlines synced to DWM.
-- **Customise Tab:** Give Ciko and Iora a new costume, hairstyle, eyes, eyebrows, eyelashes, nose and mouth, resize each part of the face, and recolour them. Every other buddy can be recoloured. Each look is remembered per buddy, with one click back to the original.
+- **Customise Tab:** Give Ciko, Iora and Rera a new costume, hairstyle, eyes, eyebrows, eyelashes, nose and mouth, resize each part of the face, and recolour them. Every other buddy can be recoloured. Each look is remembered per buddy, with one click back to the original.
+- **Pointers:** A red laser dot, a little pencil or the normal arrow. Rera brings the pencil along by default; pick another buddy and your own choice is back. Windows' normal pointer always returns when the app closes, even if it is killed.
 - **Low-Lag Mode (`Shading` toggle):** Enabled by default (`ON`) for soft cel-shading and floor shadows. Turn `Shading` **OFF** in Behaviour or the tray menu to skip shadow/blur passes and cut GPU load dramatically while keeping crisp outlines and full refresh rate.
 - **Reliable `Ctrl+Alt+M` Hotkey:** Instant hide/summon toggle with automatic zero-hook fallback when other apps (such as NVIDIA Overlay or Discord) claim the global shortcut.
 - **Options for Text:** In the `Options` tab, let a character jump away when there is text underneath (it notices, is a little surprised and jumps to a clear spot once the cursor rests), or turn see-through at the opacity you choose. Both are off by default, and either way it follows the cursor at once.
@@ -45,10 +47,10 @@ A fan-made 3D sticker desktop buddy app for **Windows 10 & 11** + a real-time **
 Pure C# 5 on **.NET Framework 4.8** — compiles directly with Windows' built-in `csc.exe` (zero SDKs or NuGet packages required):
 
 ```powershell
-# Build dist\Cu-Cu-Cute-Cursor.exe (12 buddies)
+# Build dist\Cu-Cu-Cute-Cursor.exe (13 buddies)
 .\build.ps1
 
-# Run automated test suite (behaviour, 100 Hz smoothness, all 12 buddies, Ditto transforms, Shading)
+# Run automated test suite (behaviour, 100 Hz smoothness, all 13 buddies, Ditto transforms, Shading)
 .\build.ps1 -Test
 
 # Build helper tools (Tools.exe, LiveCheck.exe)
@@ -69,10 +71,11 @@ Pure C# 5 on **.NET Framework 4.8** — compiles directly with Windows' built-in
 | `src/Look.cs`, `src/LookPage.cs` | Looks: which costume, hair and face parts a buddy wears, and the Customise tab |
 | `src/Program.cs`, `src/Settings.cs` | Single-instance launcher, tray menu, `PUBLIC_RELEASE` config & INI persistence |
 | `src/Reading.cs` | Finds where text is on the screen (pattern only, no letters) and keeps a coarse map of it |
-| `src/Toys.cs`, `src/Voice.cs`, `src/Fx.cs`, `src/Pointer.cs` | Toys, embedded audio playback, particle effects & red laser pointer |
+| `src/Toys.cs`, `src/Voice.cs`, `src/Fx.cs`, `src/Pointer.cs` | Toys, embedded audio playback, particle effects & the red laser and pencil pointers |
 | `web/` | Zero-dependency static WebGL2 Bento showcase (deploy directly to Cloudflare Pages) |
 | `art/ciko/` | Ciko, built with plain Node and no Blender: shape (`model.mjs`), movements (`poses.mjs`), and costumes, hair and face choices (`wardrobe.mjs`). Run `node art/ciko/build.mjs` |
 | `art/iora/`, `art/kit/` | Iora, built the same way (`node art/iora/build.mjs`), and the tools the two share, including the face parts (`kit/face.mjs`) and the wardrobe format (`kit/look.mjs`) |
+| `art/rera/` | Rera, built with the same tools (`node art/rera/build.mjs`): shape, things and raven (`model.mjs`, `props.mjs`), bones (`rig.mjs`), movements (`poses.mjs`), costumes and hair (`wardrobe.mjs`) |
 | `art/` | Blender `.blend` models & Python build/export scripts |
 | `assets/` | Compressed `CAT3` 3D models (`*3d.bin`), sound banks (`voice.bin`, `momonga-iyada.wav`) & Usagi • Link icon (`app.ico`) |
 | `tests/` | Automated C# tests (`Tests.cs`, `Tools.cs`, `LiveCheck.cs`) & Python model checks (`check_*.py`) |

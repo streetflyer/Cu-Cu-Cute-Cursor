@@ -58,6 +58,7 @@ namespace MeowCursor
         {
             float ox = 0, oy = 0; bool boxed = Boxed(b); double cy = y + b.Sink * u; int ix = (int)Math.Floor(x), iy = (int)Math.Floor(cy);
             if (boxed) { ox = (float)(b.Toy.X - b.X); oy = (float)(b.Toy.Y - b.Y); if (b.Sink > 0) g.SetClip(new RectangleF((float)x - 4 * u, (float)y - 6 * u, 8 * u, 6 * u + oy)); }
+            Fx.Magic(g, m, b.Clock, (float)x, (float)y, u);
             var pic = studio.Draw(m, coat, u, x - ix, cy - iy, dittoFace, shading); g.DrawImageUnscaled(pic, ix - studio.AX, iy - studio.AY);
             if (boxed) { g.ResetClip(); Toys.Draw(g, MeowCursor.Toy.Box, (float)x + ox, (float)y + oy, u, 0, true); }        // the front wall hides her legs
             if (Fx.Has(b.Name)) Fx.Draw(g, b.Name, b.T, b.Length, m, b.Clock, (float)x, (float)y, u);
@@ -106,13 +107,13 @@ namespace MeowCursor
         }
         public void Apply(Settings s) { settings = s.Clone(); }
         public void Start() { volume.Start(); voice.Start(); text.Start(); thread = new Thread(Run) { IsBackground = true, Name = "cat", Priority = ThreadPriority.AboveNormal }; thread.SetApartmentState(ApartmentState.STA); thread.Start(); }
-        public void Stop() { quit = true; text.Dispose(); volume.Stop(); voice.Stop(); if (thread != null) thread.Join(1500); Pointer.Laser = false; }
+        public void Stop() { quit = true; text.Dispose(); volume.Stop(); voice.Stop(); if (thread != null) thread.Join(1500); Pointer.Style = PointerStyle.Normal; }
 
         void Run()
         {
             try { Create(); studio = new Studio(body); Loop(); }
             catch (Exception e) { error = e.ToString(); Trace.WriteLine(error); }
-            finally { Pointer.Laser = false; if (hotkeyRegistered && cat.Hwnd != IntPtr.Zero) Native.UnregisterHotKey(cat.Hwnd, 1); cat.Dispose(); toy.Dispose(); if (studio != null) studio.Dispose(); }
+            finally { Pointer.Style = PointerStyle.Normal; if (hotkeyRegistered && cat.Hwnd != IntPtr.Zero) Native.UnregisterHotKey(cat.Hwnd, 1); cat.Dispose(); toy.Dispose(); if (studio != null) studio.Dispose(); }
         }
 
         void Create()
@@ -173,7 +174,7 @@ namespace MeowCursor
                 var st = settings; double now = clock.Elapsed.TotalSeconds;
                 if (now > checkAt) { checkAt = now + .5; full = Fullscreen(); covered = st.HideFullscreen && full; }
                 bool show = st.Enabled && !covered;
-                Pointer.Laser = show && st.Laser; voice.Character = st.Character; voice.Level = show && st.Sound && !full ? st.Volume : 0;
+                Pointer.Style = show ? st.Pointing : PointerStyle.Normal; voice.Character = st.Character; voice.Level = show && st.Sound && !full ? st.Volume : 0;
                 if (!show)
                 {
                     string gone; while (wishes.TryDequeue(out gone)) { } cat.Hide(); toy.Hide(); voice.Purr(false); text.Rest();

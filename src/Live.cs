@@ -79,6 +79,13 @@ namespace MeowCursor
             for (int o = 0; o < pose.Length; o += 10)
             {
                 int q = at + o;
+                bool gone = pose[o + 7] == 0, none = to[q + 7] == 0;
+                if (gone || none)                                        // a thing that is away (size 0) has no place of its own: it comes and goes where it is seen
+                {
+                    if (gone) for (int i = 0; i < 7; i++) pose[o + i] = to[q + i];
+                    if (k >= .5f) for (int i = 7; i < 10; i++) pose[o + i] = to[q + i];
+                    continue;
+                }
                 bool swap = (pose[o + 7] < .3f) != (to[q + 7] < .3f);
                 for (int i = 0; i < 3; i++)
                 {
@@ -162,7 +169,7 @@ namespace MeowCursor
     sealed class LiveCat
     {
         public const float Side = 1.5f, Up = 1.62f, Down = .78f;       // room around the floor point, in art units
-        const string Rows = "uniform vec4 bone[96];uniform vec2 turn;const float S=.4539905,C=.8910065;layout(location=0)in vec3 p;layout(location=1)in vec4 f0;layout(location=2)in vec2 f1;layout(location=3)in vec4 w;layout(location=4)in uvec4 b;" +
+        const string Rows = "uniform vec4 bone[192];uniform vec2 turn;const float S=.4539905,C=.8910065;layout(location=0)in vec3 p;layout(location=1)in vec4 f0;layout(location=2)in vec2 f1;layout(location=3)in vec4 w;layout(location=4)in uvec4 b;" +
             "vec3 posed(vec3 point){vec4 q=vec4(point,1),r0=vec4(0),r1=vec4(0),r2=vec4(0);for(int i=0;i<4;i++){int k=int(b[i])*3;r0+=bone[k]*w[i];r1+=bone[k+1]*w[i];r2+=bone[k+2]*w[i];}vec3 v=vec3(dot(r0,q),dot(r1,q),dot(r2,q));return vec3(v.x*turn.x-v.y*turn.y,v.x*turn.y+v.y*turn.x,v.z);}" +
             "vec3 posed(){return posed(p);}uniform vec2 shift;vec4 place(vec3 v){return vec4((v.x+shift.x)/1.5,(v.y*S+v.z*C+shift.y+.78)/1.2-1.,(v.y*C-v.z*S)*.2,1);}\n";
         const string CatV = Rows + "uniform int dark;out vec4 a0;out vec2 a1;out float far;void main(){vec3 v=posed();a0=f0;a1=f1;if(f1.y==47.)a0.xyz=p;if(f1.y==48.){vec3 n=normalize(posed(p+f0.xyz)-v);a0.x=abs(n.y*C-n.z*S);}if(dark==1)a0.xy=p.xz;if(f1.y==38.){float t=(p.z-.192)/.90;vec2 r=p.xy-vec2(.19*t,.218+.34*sin(t*1.75));"+
@@ -266,7 +273,7 @@ namespace MeowCursor
         const string QuadV = "uniform float flip;out vec2 uv;void main(){uv=vec2(gl_VertexID&1,gl_VertexID>>1)*2.;gl_Position=vec4(uv.x*2.-1.,(uv.y*2.-1.)*flip,0,1);}";
         const string BlurF = "in vec2 uv;out vec4 o;uniform sampler2D t;uniform vec2 d;void main(){float s=0,n=0;for(int i=-9;i<=9;i++){float g=exp(-float(i*i)/18.);s+=g*texture(t,uv+d*float(i)).r;n+=g;}o=vec4(s/n);}";
         // u: art units -> texture coordinates;  ss: fine pixels per screen pixel;  inkRim: 1 draws Nagano warm-brown outline inside white sticker rim
-        // 4 (Iora) is a soft plum outline. 3 (Ciko) is a charcoal outline that leaves the whiskers (material 55, alpha .6) as single hairs.
+        // 4 (Iora, Rera) is a soft plum outline. 3 (Ciko) is a charcoal outline that leaves the whiskers (material 55, alpha .6) as single hairs.
         const string Ink = "vec3 line(){return inkRim==4?vec3(.42,.29,.39):inkRim==3?vec3(.2,.17,.21):inkRim==2?vec3(.03):vec3(.215,.135,.095);}float inkAt(vec2 q){float v=textureLod(cat,q,lod).a;return inkRim==3?clamp((v-.6)/.4,0.,1.):v;}float rimAt(vec2 q){float v=textureLod(cat,q,lod).a;return inkRim==3?min(1.,v/.6):v;}";
         const string MixF = "in vec2 uv;out vec4 o;uniform sampler2D cat,far,shade;uniform vec2 u,px;uniform int ss,inkRim;uniform float lod;" + Ink + "float L(vec3 c){return dot(c,vec3(.3,.59,.11));}" +
             "void main(){float a=0;vec3 c=vec3(0);float n=float(ss*ss),inner=1.;for(int i=0;i<8;i++){float t=float(i)*.785398;inner=min(inner,textureLod(cat,uv+u*.017*vec2(cos(t),sin(t)),lod).a);}" +
@@ -299,7 +306,7 @@ namespace MeowCursor
         public int Width { get { return w; } } public int Height { get { return h; } }
         public LiveCat(Body b)
         {
-            body = b; rows = new float[96 * 4]; dittoPose = new float[b.PoseSize];
+            body = b; rows = new float[192 * 4]; dittoPose = new float[b.PoseSize];
             faceBone = new bool[b.Bones.Length];
             for (int i = 0; i < b.Bones.Length; i++) { var n = b.Bones[i]; faceBone[i] = n.StartsWith("eye") || n.StartsWith("pup") || n.StartsWith("mouth"); }
             cat = b.Id=="shin" ? ShinProgram(b) : GL.Program(CatV, CatF); shade = GL.Program(ShV, ShF); blur = GL.Program(QuadV, BlurF); mix = GL.Program(QuadV, MixF); mixFast = GL.Program(QuadV, MixFastF);
@@ -342,7 +349,7 @@ namespace MeowCursor
             else if (b.Id == "pikachu") { ex = .118f; ez = .662f; mz = .554f; mw = .076f; er = .0185f; sr = .0076f; lift = .013f; }
             else if (b.Id == "momonga") { ex = .130f; ez = .658f; mz = .562f; mw = .086f; er = .0185f; sr = .0076f; lift = .013f; }
             else if (b.Id == "ciko") { ex = .138f; ez = .668f; mz = .560f; mw = .092f; er = .0190f; sr = .0078f; lift = .013f; }
-            else if (b.Id == "iora") { ex = .096f; ez = .800f; mz = .728f; mw = .070f; er = .0170f; sr = .0070f; lift = .013f; }
+            else if (b.Id == "iora" || b.Id == "rera") { ex = .096f; ez = .800f; mz = .728f; mw = .070f; er = .0170f; sr = .0070f; lift = .013f; }
             else if (b.Id == "shin") { ex = .112f; ez = .962f; mz = .842f; mw = .092f; er = .020f; sr = .0082f; lift = .016f; }
 
             var vlist = new List<float>(); var blist = new List<byte>(); var tlist = new List<int>();
@@ -476,7 +483,7 @@ namespace MeowCursor
             float ca = (float)Math.Cos(angle), sa = (float)Math.Sin(angle), sx = (float)(left - ix) / unit, sy = (float)(bottom - iy) / unit;
 
             // Main character pass
-            GL.Use(cat); GL.Uniform4fv(uCatBone, 96, rows); GL.Uniform2f(uCatTurn, ca, sa); GL.Uniform2f(uCatShift, sx, sy);
+            GL.Use(cat); GL.Uniform4fv(uCatBone, 192, rows); GL.Uniform2f(uCatTurn, ca, sa); GL.Uniform2f(uCatShift, sx, sy);
             if (uCatDark >= 0) GL.Uniform1i(uCatDark, coat.Id == "darkLink" ? 1 : 0);
             Colour(uCatBase, coat.Base); Colour(uCatMark, coat.Mark); Colour(uCatMark2, coat.Mark2); Colour(uCatEye, coat.Eye);
             GL.Uniform1i(uCatPat, (int)coat.Pattern); GL.Uniform1i(uCatBib, coat.White ? 1 : 0);
@@ -488,7 +495,7 @@ namespace MeowCursor
             // Shadow + separable Gaussian blur only when Shading is enabled (skipping cuts GPU load dramatically on laggy PCs!)
             if (shading)
             {
-                GL.Use(shade); GL.Uniform4fv(uShBone, 96, rows); GL.Uniform2f(uShTurn, ca, sa); GL.Uniform2f(uShShift, sx, sy);
+                GL.Use(shade); GL.Uniform4fv(uShBone, 192, rows); GL.Uniform2f(uShTurn, ca, sa); GL.Uniform2f(uShShift, sx, sy);
                 GL.glDisable(0xB71); GL.BindFb(0x8D40, fbA); GL.glViewport(0, 0, w, h); GL.ClearBufferfv(0x1800, 0, Zero4);
                 GL.BindVao(vao); GL.glDrawElements(4, triCount, 0x1405, IntPtr.Zero);
                 GL.BindVao(empty); GL.Use(blur); GL.Uniform1f(uBlFlip, 1); float s = Math.Max(.3f, .0135f * unit);
@@ -497,7 +504,7 @@ namespace MeowCursor
             else { GL.glDisable(0xB71); GL.BindVao(empty); }
 
             GL.Active(0x84C0); GL.glBindTexture(0xDE1, tCat); GL.Mipmap(0xDE1);
-            int inkMode = coat.Id == "darkLink" ? 2 : body.Id == "ciko" ? 3 : body.Id == "iora" ? 4 : body.InkRim ? 1 : 0;
+            int inkMode = coat.Id == "darkLink" ? 2 : body.Id == "ciko" ? 3 : body.Id == "iora" || body.Id == "rera" ? 4 : body.InkRim ? 1 : 0;
             float lod = (float)Math.Log(ss, 2);
             if (shading)
             {

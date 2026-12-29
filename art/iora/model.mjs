@@ -90,13 +90,13 @@ export const past = (x, y, z) => (x - S3[0]) * along[0] + (y - S3[1]) * along[1]
 export const sleeve = (s) => (x, y, z) => { const d = smin(capsule(s * x, y, z, S1, S2, 0.050, 0.055), capsule(s * x, y, z, S2, S3, 0.055, 0.063), 0.02); return -smin(-d, -past(s * x, y, z), 0.012); };
 const across = [-along[2], 0, along[0]];                                           // from the little finger towards the thumb, seen from the front
 const finger = (a, b, up = 0) => [0, 1, 2].map((i) => HAND[i] + along[i] * a + across[i] * b + (i === 1 ? up : 0));
-const hand = (s) => (x, y, z) => {
+export const hand = (s) => (x, y, z) => {
   const X = s * x; let d = smin(capsule(X, y, z, S3, HAND, 0.027, 0.034), ell(X, y, z, ...HAND, 0.036, 0.026, 0.037), 0.02);
   [-0.027, -0.009, 0.009, 0.026].forEach((o, i) => { d = smin(d, capsule(X, y, z, finger(0.018, o * 0.85), finger([0.050, 0.060, 0.059, 0.049][i], o * 1.45), 0.0125, 0.0105), 0.007); });
   return smin(d, capsule(X, y, z, finger(-0.004, -0.024), finger(0.020, -0.056), 0.0135, 0.011), 0.010);
 };
 const trousers = (s) => (x, y, z) => { const X = s * x; return smin(smin(capsule(X, y, z, [0.080, 0.01, 0.27], [0.082, 0.004, 0.165], 0.072, 0.066), capsule(X, y, z, [0.082, 0.004, 0.165], [0.084, 0.006, 0.118], 0.066, 0.062), 0.01), ell(X, y, z, 0.084, 0.006, 0.098, 0.074, 0.074, 0.026), 0.006); };
-const shoe = (s) => (x, y, z) => { const d = smin(ell(s * x, y, z, 0.088, -0.034, 0.036, 0.069, 0.104, 0.052), ell(s * x, y, z, 0.088, 0.040, 0.026, 0.056, 0.056, 0.036), 0.03); return -smin(-d, z, 0.010); };
+export const shoe = (s) => (x, y, z) => { const d = smin(ell(s * x, y, z, 0.088, -0.034, 0.036, 0.069, 0.104, 0.052), ell(s * x, y, z, 0.088, 0.040, 0.026, 0.056, 0.056, 0.036), 0.03); return -smin(-d, z, 0.010); };
 
 // ---------------------------------------------------------------- small drawings
 export const star5 = (cx, cz, r, turn = 0) => poly(Array.from({ length: 10 }, (_, i) => { const a = PI / 2 + turn + i * PI / 5, q = i % 2 ? r * 0.50 : r; return [cx + q * cos(a), cz + q * sin(a)]; }), r * 0.10);

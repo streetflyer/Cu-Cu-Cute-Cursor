@@ -87,7 +87,7 @@
         this.clips[name] = { name, count, loop, seconds, frames, fps, data };
       }
 
-      // The wardrobe (Ciko and Iora): choices that wait behind the movements. See art/kit/look.mjs and src/Look.cs.
+      // The wardrobe (Ciko, Iora and Rera): choices that wait behind the movements. See art/kit/look.mjs and src/Look.cs.
       this.look = null;
       if (off + 4 <= u8.length && dec.decode(u8.subarray(off, off + 4)) === 'LOOK') {
         off += 4;
@@ -152,6 +152,12 @@
       if (k <= 0) return;
       for (let o = 0; o < pose.length; o += 10) {
         const q = at + o;
+        const gone = pose[o + 7] === 0, none = to[q + 7] === 0;
+        if (gone || none) { // a thing that is away (size 0) has no place of its own: it comes and goes where it is seen
+          if (gone) for (let i = 0; i < 7; i++) pose[o + i] = to[q + i];
+          if (k >= 0.5) for (let i = 7; i < 10; i++) pose[o + i] = to[q + i];
+          continue;
+        }
         const swap = (pose[o + 7] < 0.3) !== (to[q + 7] < 0.3);
         for (let i = 0; i < 3; i++) {
           pose[o + i] += (to[q + i] - pose[o + i]) * k;
@@ -293,7 +299,7 @@
   const ROWS = `#version 300 es
 precision highp float;
 precision highp int;
-uniform vec4 bone[96];
+uniform vec4 bone[192];
 uniform vec2 turn;
 const float S=0.4539905, C=0.8910065;
 layout(location=0) in vec3 p;
@@ -529,7 +535,7 @@ in vec2 uv; out vec4 o;
 uniform sampler2D cat, farTex, shade;
 uniform vec2 u, px; uniform int ss, inkRim, useShade; uniform float lod;
 float L(vec3 c){ return dot(c, vec3(0.3,0.59,0.11)); }
-// inkRim 4 (Iora) is a soft plum outline; 3 (Ciko) is a charcoal outline that leaves the whiskers (material 55, alpha 0.6) as single hairs.
+// inkRim 4 (Iora, Rera) is a soft plum outline; 3 (Ciko) is a charcoal outline that leaves the whiskers (material 55, alpha 0.6) as single hairs.
 float inkAt(vec2 q){ float v=textureLod(cat, q, lod).a; return inkRim==3 ? clamp((v-0.6)/0.4, 0.0, 1.0) : v; }
 float rimAt(vec2 q){ float v=textureLod(cat, q, lod).a; return inkRim==3 ? min(1.0, v/0.6) : v; }
 float decFar(vec4 e){ return e.z>0.5 ? 100.0 : (e.x+e.y/255.0)*6.0-3.0; }
@@ -611,6 +617,7 @@ void main(){
     else if (body.id === 'momonga') { ex = 0.130; ez = 0.658; mz = 0.562; mw = 0.086; er = 0.0185; sr = 0.0076; lift = 0.013; }
     else if (body.id === 'ciko') { ex = 0.138; ez = 0.668; mz = 0.560; mw = 0.092; er = 0.0190; sr = 0.0078; lift = 0.013; }
     else if (body.id === 'iora') { ex = 0.096; ez = 0.800; mz = 0.728; mw = 0.070; er = 0.0170; sr = 0.0070; lift = 0.013; }
+    else if (body.id === 'rera') { ex = 0.096; ez = 0.800; mz = 0.728; mw = 0.070; er = 0.0170; sr = 0.0070; lift = 0.013; }
     else if (body.id === 'shin') { ex = 0.112; ez = 0.962; mz = 0.842; mw = 0.092; er = 0.020; sr = 0.0082; lift = 0.016; }
 
     const ftris = [];
@@ -728,7 +735,7 @@ void main(){
       this.tCat = null; this.tFar = null; this.tA = null; this.tB = null;
       this.w = 0; this.h = 0; this.ss = 0;
       this.meshes = new Map();
-      this.rows = new Float32Array(96 * 4);
+      this.rows = new Float32Array(192 * 4);
       this.zero4 = new Float32Array([0, 0, 0, 0]);
       this.farClear = new Float32Array([1, 1, 1, 1]);
     }
@@ -926,7 +933,7 @@ void main(){
       gl.uniform2f(this.uMix.u, unit / w, unit / h);
       gl.uniform2f(this.uMix.px, 1 / (w * this.ss), 1 / (h * this.ss));
       gl.uniform1i(this.uMix.ss, this.ss);
-      gl.uniform1i(this.uMix.inkRim, coat.dark ? 2 : body.id === 'ciko' ? 3 : body.id === 'iora' ? 4 : body.inkRim ? 1 : 0);
+      gl.uniform1i(this.uMix.inkRim, coat.dark ? 2 : body.id === 'ciko' ? 3 : body.id === 'iora' || body.id === 'rera' ? 4 : body.inkRim ? 1 : 0);
       gl.uniform1i(this.uMix.useShade, shading ? 1 : 0);
       gl.uniform1f(this.uMix.lod, Math.log2(this.ss));
 

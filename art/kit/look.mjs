@@ -21,8 +21,8 @@ export class Wardrobe {
   triangle(t) { (this.now ? this.now.tris : this.base).push(t); }
   /** Default choices first, then the others. */
   finish() {
-    const tris = this.base.slice(), later = [], isDefault = (p) => p.option === '*' || this.defaults[p.slot] === p.option;
-    for (const p of this.parts) if (isDefault(p) && !(p.flags & BARE)) { p.start = tris.length; for (const t of p.tris) tris.push(t); }
+    const tris = this.base.slice(), later = [], isDefault = (p) => p.option === '*' || this.defaults[p.slot] === p.option, away = this.parts.some((p) => isDefault(p) && p.flags & HOOD) ? BARE : HOODED;
+    for (const p of this.parts) if (isDefault(p) && !(p.flags & away)) { p.start = tris.length; for (const t of p.tris) tris.push(t); }
     for (const p of this.parts) if (p.start === undefined) { p.start = tris.length + later.length; for (const t of p.tris) later.push(t); }
     return { tris, later, zones: this.zones, parts: this.parts, zoneOf: this.zoneOf, defaults: this.defaults };
   }

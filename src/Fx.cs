@@ -86,6 +86,24 @@ namespace MeowCursor
             }
         }
 
+        /// <summary>The light of Rera's magic, painted behind her: around the sparks, behind the broom, and all about her while she turns into the raven and back.</summary>
+        public static void Magic(Graphics g, Motion m, double clock, float x, float y, float u)
+        {
+            if (m.Body.Id != "rera") return; float sx, sy, beat = 1 + .08f * (float)Math.Sin(clock * 9); g.SmoothingMode = SmoothingMode.AntiAlias; Color gold = Color.FromArgb(255, 214, 110), ice = Color.FromArgb(120, 196, 255);
+            if (m.Spot("feathers", 0, 0, .42f, out sx, out sy)) Glow(g, x + sx * u, y + sy * u, .98f * beat * u, ice, 190);
+            if (m.Spot("broom", 0, .62f, 0, out sx, out sy)) { Glow(g, x + sx * u, y + sy * u, .40f * beat * u, gold, 165); if (m.Spot("broom", 0, .88f, 0, out sx, out sy)) Glow(g, x + sx * u, y + sy * u, .26f * beat * u, gold, 110); }
+            for (int i = 1; i <= 4; i++) if (m.Spot("spark" + i, 0, 0, 0, out sx, out sy)) Glow(g, x + sx * u, y + sy * u, .23f * beat * u, i % 2 == 1 ? gold : ice, 150);
+        }
+        /// <summary>A soft round light; two layers make it brighter in the middle.</summary>
+        static void Glow(Graphics g, float x, float y, float r, Color c, int al)
+        {
+            for (int i = 0; i < 2; i++, r *= .6f, al = al * 2 / 3) using (var p = new GraphicsPath())
+            {
+                p.AddEllipse(x - r, y - r, 2 * r, 2 * r);
+                using (var b = new PathGradientBrush(p) { CenterPoint = new PointF(x, y), CenterColor = Color.FromArgb(al, c), SurroundColors = new[] { Color.FromArgb(0, c) } }) g.FillPath(b, p);
+            }
+        }
+
         static float Fade(float q) { return Math.Min(1, Math.Min(q / .18f, (1 - q) / .3f)); }
         static Pen Round(Color c, float w) { return new Pen(c, Math.Max(1, w)) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round }; }
 

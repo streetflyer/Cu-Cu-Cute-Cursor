@@ -120,7 +120,7 @@ export function tube(path, r0, r1, sides = 7) {
   const V = [], T = [];
   path.forEach((p, i) => {
     const a = path[max(0, i - 1)], b = path[min(path.length - 1, i + 1)], d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = hypot(...d), t = d.map((v) => v / l);
-    const u0 = [-t[1], t[0], 0], ul = hypot(...u0) || 1, u = u0.map((v) => v / ul), w = [t[1] * u[2] - t[2] * u[1], t[2] * u[0] - t[0] * u[2], t[0] * u[1] - t[1] * u[0]], r = lerp(r0, r1, i / (path.length - 1));
+    const u0 = hypot(t[0], t[1]) < 1e-6 ? [1, 0, 0] : [-t[1], t[0], 0], ul = hypot(...u0) || 1, u = u0.map((v) => v / ul), w = [t[1] * u[2] - t[2] * u[1], t[2] * u[0] - t[0] * u[2], t[0] * u[1] - t[1] * u[0]], r = lerp(r0, r1, i / (path.length - 1));
     for (let k = 0; k < sides; k++) { const c = cos(2 * PI * k / sides) * r, s = sin(2 * PI * k / sides) * r; V.push([0, 1, 2].map((q) => p[q] + u[q] * c + w[q] * s)); }
     if (i) for (let k = 0; k < sides; k++) { const A = (i - 1) * sides + k, C = (i - 1) * sides + (k + 1) % sides; T.push(A, C, C + sides, A, C + sides, A + sides); }
   });

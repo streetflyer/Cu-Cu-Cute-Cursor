@@ -39,6 +39,7 @@ namespace MeowCursor
         public string Name = "idle";
         public double T;                                 // position in the animation, in frames
         public double Clock;
+        public bool Bird; double birdUntil;              // Rera has turned into a raven, for a while
         public string Doing = "";                        // the script that is running
         public ToyState Toy;
         public bool InBox; public double Sink;           // sitting in the box; how deep she ducks (art units)
@@ -55,7 +56,7 @@ namespace MeowCursor
         double swing, swingSign, swingTime; readonly Queue<double[]> swings = new Queue<double[]>();
 
         public Brain(Dictionary<string, Clip> a, int seed) { anims = a; rnd = new Random(seed); meowIn = Rand(60, 180); }
-        public void Use(Dictionary<string, Clip> a) { anims = a; if (!anims.ContainsKey(Name)) { Name = "idle"; T = 0; Doing = ""; script = null; } }
+        public void Use(Dictionary<string, Clip> a) { anims = a; if (!anims.ContainsKey("bird_idle")) Bird = false; if (!anims.ContainsKey(Name)) { Name = "idle"; T = 0; Doing = ""; script = null; } }
         public int Frame { get { var a = anims[Name]; int f = (int)Math.Floor(T); return a.Loop ? ((f % a.Frames) + a.Frames) % a.Frames : Math.Max(0, Math.Min(f, a.Frames - 1)); } }
         public int Length { get { return anims[Name].Frames; } }
         public bool Asleep { get { return Name == "sleep" && (Toy == null || Toy.Kind == MeowCursor.Toy.Cushion && Toy.Pop >= 1 && !Toy.Leaving); } }
@@ -139,6 +140,12 @@ namespace MeowCursor
             if ((what=="wave" || what=="victory" || what=="hero" || what=="groove" || what=="cheer" || what=="giggle" || what=="silly" || what=="idea") && anims.ContainsKey(what))
             { Start("tap", Tap(what)); return; }
             if ((what == "smelly" || what == "spooked") && anims.ContainsKey(what)) { Start("tap", what == "smelly" ? Smelly() : Spooked()); return; }
+            if (anims.ContainsKey("bird_in"))
+            {
+                if (what == "cast") { Start("tap", Tap("cast")); return; }
+                if (what == "bird" || what == "buggy") { Start("tap", what == "bird" ? Raven() : Buggy()); return; }
+                if (what == "draw" || what == "craft" || what == "knit" || what == "scrap") { Start(what, Make(what, 14)); stubborn = true; return; }
+            }
             if (what == "dance" && anims.ContainsKey("dance")) { Start("dance", Dance()); return; }
             if (Enum.TryParse(what, out t)) { Toy = null; Start(what.ToLowerInvariant(), Play(t)); }
         }
@@ -147,6 +154,7 @@ namespace MeowCursor
         void Next()
         {
             if (stillFor < 1 && typedAgo > 1.5) { Start("chase", Chase()); return; }
+            if (Bird) { Start("bird", Clock < birdUntil ? Flutter() : Then(To(0), Hold("idle", 1))); return; }
             if (meowIn < 0 && userIdle < 120) { Start("meow", MeowNow(false)); return; }
             if (userIdle > 150 && Chance(.8)) { Start("nap", Nap(Rand(60, 150))); return; }          // nobody is there: mostly sleep, it also costs nothing
             var list = new List<KeyValuePair<string, double>>(); Action<string, double> add = delegate(string n, double w) { if (!recent.Contains(n)) list.Add(new KeyValuePair<string, double>(n, w)); };
@@ -158,6 +166,7 @@ namespace MeowCursor
             if (anims.ContainsKey("hero")) { add("wave",6); add("hero",6); add("victory",5); add("groove",6); add("hipdance",5); }
             if (anims.ContainsKey("cheer")) { add("wave",7); add("cheer",6); }
             if (anims.ContainsKey("giggle")) { add("giggle", 10); add("silly", 7); add("idea", 7); add("smelly", 6); if (!OnText(s.X, s.Y + .25 * h)) add("spooked", s.Dark ? 16 : 2); }
+            if (anims.ContainsKey("bird_in")) { add("draw", 12); add("craft", 10); add("knit", 9); add("scrap", 9); add("cast", 11); add("bird", 9); add("wave", 4); add("buggy", 6); }
             if (s.Toys && Toy == null && toyWait < 0) { add("yarn", 11); add("mouse", 9); add("butterfly", 9); add("box", 9); add("cushion", 7); }
             double sum = 0, r; foreach (var p in list) sum += p.Value; r = rnd.NextDouble() * sum; string pick = list[list.Count - 1].Key;
             foreach (var p in list) if ((r -= p.Value) < 0) { pick = p.Key; break; }
@@ -189,6 +198,10 @@ namespace MeowCursor
                 case "hipdance": return HipDance();
                 case "wave": case "hero": case "victory": case "groove": case "cheer": case "giggle": case "silly": case "idea": return Tap(n);
                 case "smelly": return Smelly();
+                case "draw": case "craft": case "knit": case "scrap": return Make(n, Rand(9, 18));
+                case "cast": return Then(Turn(0, 1, 7), Tap("cast"));
+                case "bird": return Raven();
+                case "buggy": return Buggy();
                 case "spooked": return Spooked();
                 case "dance": return Dance();
                 default: return Play((Toy)Enum.Parse(typeof(Toy), n, true));
@@ -220,6 +233,7 @@ namespace MeowCursor
 
         void Loop(string n, double rate)
         {
+            if (Bird && !n.StartsWith("bird")) n = n == "walk" || n == "run" ? "bird_fly" : "bird_idle";
             // walk <-> run keep their stride instead of restarting
             if (Name != n) { T = (n == "run" && Name == "walk" || n == "walk" && Name == "run") ? T / anims[Name].Frames % 1 * anims[n].Frames : 0; Name = n; loopRate = rate; }
             loopRate = Lerp(loopRate, rate, 1 - Math.Exp(-dt / .08)); T += dt * anims[n].Fps * loopRate;
@@ -229,6 +243,7 @@ namespace MeowCursor
         IEnumerable<int> To(int p, double pace = 1)
         {
             if (InBox && p != -1) foreach (int q in LeaveBox()) yield return q;
+            if (Bird) { Bird = false; foreach (int q in Once("bird_out", Math.Min(pace, 1.5))) yield return q; }
             while (posture > p)
             {
                 if (posture == 3) { posture = 0; if (Chance(.4)) Voice("mew", false); foreach (int q in Once("wake", pace)) yield return q; }
@@ -336,7 +351,7 @@ namespace MeowCursor
         // ------------------------------------------------------------------ with the pointer
         IEnumerable<int> Chase()
         {
-            foreach (int q in To(0, 1.8)) yield return q;
+            if (!Bird) foreach (int q in To(0, 1.8)) yield return q;      // a raven follows as a raven, at once
             bool going = PointerDist > 1.25 * h; double patience = Rand(1.2, 2.6);
             while (stillFor < patience || going)
             {
@@ -447,6 +462,34 @@ namespace MeowCursor
         {
             foreach (int q in Turn(0)) yield return q; foreach (int q in Once("smelly")) yield return q;
             var p = Spot(4, 7); foreach (int q in Go(p[0], p[1], 8)) yield return q; foreach (int q in Turn(0, 1, 7)) yield return q; foreach (int q in Hold("idle", 1)) yield return q;
+        }
+        /// <summary>Sits down and makes something for a while.</summary>
+        IEnumerable<int> Make(string n, double sec)
+        {
+            foreach (int q in Turn(0, 1, 7)) yield return q; foreach (int q in To(1)) yield return q; if (!anims.ContainsKey(n)) yield break;
+            foreach (int q in Hold(n, sec)) yield return q; foreach (int q in Hold("sit_loop", Rand(.8, 2))) yield return q;
+        }
+        /// <summary>Sees a bug, squeals and flies off to somewhere without bugs.</summary>
+        IEnumerable<int> Buggy()
+        {
+            foreach (int q in Turn(0)) yield return q; if (!anims.ContainsKey("buggy")) yield break; foreach (int q in Once("buggy")) yield return q; Doing = "buggy";
+            var p = Spot(5, 9); foreach (int q in Go(p[0], p[1], 9)) yield return q; foreach (int q in Turn(0, 1, 7)) yield return q; foreach (int q in Hold("idle", 1)) yield return q;
+        }
+        /// <summary>Turns into a raven and flutters about; she follows the pointer that way too, until the spell wears off or somebody wants something else.</summary>
+        IEnumerable<int> Raven()
+        {
+            foreach (int q in Turn(0, 1, 7)) yield return q; if (!anims.ContainsKey("bird_in")) yield break;
+            foreach (int q in Once("bird_in")) { if (!Bird && T > .5 * anims["bird_in"].Frames) { Bird = true; birdUntil = Clock + Rand(16, 28); } yield return q; }
+            Doing = "bird"; foreach (int q in Hold("bird_idle", Rand(1, 2))) yield return q; foreach (int q in Flutter()) yield return q;
+        }
+        IEnumerable<int> Flutter()
+        {
+            while (Bird && Clock < birdUntil)
+            {
+                var p = Spot(1.5, 6); double fast = Rand(2.5, 5); for (double end = Clock + 6; Clock < end && Bird && Head(p[0], p[1], fast) > 1;) yield return 0;
+                foreach (int q in Hold("bird_idle", Rand(1.5, 4))) yield return q;
+            }
+            foreach (int q in To(0)) yield return q; foreach (int q in Hold("idle", .8)) yield return q;
         }
         /// <summary>Runs to the pointer for company and makes herself small beside it.</summary>
         IEnumerable<int> Spooked()

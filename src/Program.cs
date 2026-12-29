@@ -128,6 +128,17 @@ namespace MeowCursor
                     Item(menu.Items,settings.L("เหม็นจัง","Strong smell"),false,delegate { overlay.Ask("smelly"); });
                     Item(menu.Items,settings.L("กลัวความมืด","Afraid of the dark"),false,delegate { overlay.Ask("spooked"); });
                 }
+                if (settings.Character=="rera")
+                {
+                    Item(menu.Items,settings.L("ร่ายเวท","Cast a spell"),false,delegate { overlay.Ask("cast"); });
+                    Item(menu.Items,settings.L("แปลงร่างเป็นอีกา","Turn into a raven"),false,delegate { overlay.Ask("bird"); });
+                    Item(menu.Items,settings.L("วาดรูป","Draw"),false,delegate { overlay.Ask("draw"); });
+                    Item(menu.Items,settings.L("งานประดิษฐ์","Craft"),false,delegate { overlay.Ask("craft"); });
+                    Item(menu.Items,settings.L("ถักไหมพรม","Knit"),false,delegate { overlay.Ask("knit"); });
+                    Item(menu.Items,settings.L("ทำสมุดภาพ","Scrapbook"),false,delegate { overlay.Ask("scrap"); });
+                    Item(menu.Items,settings.L("โบกมือ","Wave"),false,delegate { overlay.Ask("wave"); });
+                    Item(menu.Items,settings.L("กลัวแมลง","Afraid of bugs"),false,delegate { overlay.Ask("buggy"); });
+                }
                 if (settings.Character.StartsWith("usagi")) Item(menu.Items, settings.L("เต้นอู้อูนานายะฮ่า!", "U-una-na dance!"), false, delegate { overlay.Ask("dance"); });
                 if (settings.Character == "ditto")
                 {
@@ -139,8 +150,9 @@ namespace MeowCursor
                 Item(menu.Items, settings.L("โปร่งใสเมื่อทับตัวหนังสือ", "See-through over text"), settings.FadeOnText, delegate { settings.FadeOnText = !settings.FadeOnText; });
                 Item(menu.Items, settings.L("แสงและเงา (ปิดถ้าเครื่องกระตุก)", "Shading (off if PC lags)"), settings.Shading, delegate { settings.Shading = !settings.Shading; });
                 menu.Items.Add(new Forms.ToolStripSeparator());
-                Item(menu.Items, settings.L("จุดเลเซอร์แดง", "Red laser dot"), settings.Laser, delegate { settings.Laser = true; });
-                Item(menu.Items, settings.L("เมาส์ปกติ", "Normal arrow"), !settings.Laser, delegate { settings.Laser = false; });
+                Item(menu.Items, settings.L("จุดเลเซอร์แดง", "Red laser dot"), settings.Pointing == PointerStyle.Laser, delegate { settings.Pointing = PointerStyle.Laser; });
+                Item(menu.Items, settings.L("ดินสอ", "Pencil"), settings.Pointing == PointerStyle.Pencil, delegate { settings.Pointing = PointerStyle.Pencil; });
+                Item(menu.Items, settings.L("เมาส์ปกติ", "Normal arrow"), settings.Pointing == PointerStyle.Normal, delegate { settings.Pointing = PointerStyle.Normal; });
                 menu.Items.Add(new Forms.ToolStripSeparator());
                 var chars = new Forms.ToolStripMenuItem(settings.L("เลือกตัวละคร", "Pick a character")); menu.Items.Add(chars);
                 foreach (var ch in CharacterInfo.All)

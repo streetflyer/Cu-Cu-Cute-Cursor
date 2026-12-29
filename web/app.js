@@ -64,6 +64,11 @@
       coat: { base: 0xFDD8BD, mark: 0xF198B2, mark2: 0xCBB9EB, eye: 0x322126, pattern: 0 }
     },
     {
+      id: 'rera', name: 'Rera', playable: true, file: 'rera3d.bin', inkRim: true,
+      action: 'cast', actionLabel: 'Cast a Spell!', stageScale: 134,
+      coat: { base: 0xFBD5B8, mark: 0x3E404C, mark2: 0x3569C4, eye: 0x2B1E22, pattern: 0 }
+    },
+    {
       id: 'ditto', name: 'Ditto', playable: true, file: 'ditto3d.bin', inkRim: true,
       action: 'transform', actionLabel: 'Transform! (•‿•)', stageScale: 164,
       coat: { base: 0xB68EE4, mark: 0x986FD0, mark2: 0xF18377, eye: 0x342118, pattern: 0 }

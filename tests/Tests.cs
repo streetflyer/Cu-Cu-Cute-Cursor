@@ -33,9 +33,11 @@ namespace MeowCursor
             public bool Saw(string n) { return Seen.Contains(n); }
         }
 
+        static string Only;                              // "id=rera" keeps Cast and Wardrobes to one character
         /// <summary>Runs everything, or only the parts named on the command line.</summary>
         static int Main(string[] only)
         {
+            foreach (var o in only) if (o.StartsWith("id=")) Only = o.Substring(3); only = Array.FindAll(only, o => !o.StartsWith("id="));
             body = Body.FromResource();
             foreach (var part in new Action[] { Looks, Smooth, Cast, Sounds, Chasing, Near, Shaking, Will, Moods, ToyBox, Ball, Prefs, Wardrobes, Noise, FindsText, MapsText, AvoidsText })
                 if (only.Length == 0 || Array.IndexOf(only, part.Method.Name) >= 0) part();
@@ -88,7 +90,7 @@ namespace MeowCursor
                 }
                 foreach (var info in CharacterInfo.All)
                 {
-                    if (info.Id == Settings.DefaultCharacter) continue;
+                    if (info.Id == Settings.DefaultCharacter || Only != null && info.Id != Only) continue;
                     var cb = cast[info.Id];
                     foreach (var n in req) Check(cb.Clips.ContainsKey(n), info.Id + " has " + n);
                     foreach (var a in cb.Clips.Values) for (int d = 0; d < 8; d++)
@@ -233,6 +235,58 @@ namespace MeowCursor
                             Check(actor.B.Name!=action,"Iora exits "+action);
                         }
                     }
+                    if (info.Id=="rera")
+                    {
+                        var day=new Rig(5);
+                        day.B.Use(cb.Clips);
+                        day.Type(2400);
+                        foreach (var action in new[]{"cast","draw","craft","knit","scrap","wave","buggy","bird_in","bird_fly","bird_idle","bird_out"}) Check(day.Saw(action),"Rera does "+action+" by herself");
+                        foreach (var pair in new[]{"cast","draw","craft","knit","scrap","wave","buggy","bird:bird_in"})
+                        {
+                            var ask=pair.Split(':'); string action=ask[ask.Length-1];
+                            var actor=new Rig(7);
+                            actor.B.Use(cb.Clips);
+                            actor.Meet();
+                            actor.B.Ask(ask[0]);
+                            actor.Until(z=>z.B.Name==action,5);
+                            Check(actor.B.Name==action,"Rera performs "+action);
+                            actor.Until(z=>z.B.Name!=action,25);
+                            Check(actor.B.Name!=action,"Rera exits "+action);
+                        }
+                        // as a raven: follows at once and without turning back first, a click ends the spell
+                        var raven=new Rig(7);
+                        raven.B.Use(cb.Clips);
+                        raven.Meet();
+                        raven.B.Ask("bird");
+                        raven.Until(z=>z.B.Bird && z.B.Name=="bird_idle",8);
+                        Check(raven.B.Bird,"Rera is a raven");
+                        double from=raven.B.X;
+                        raven.Move(700,0,.4);
+                        Check(raven.B.Bird && raven.B.Doing=="chase" && raven.B.Name=="bird_fly" && raven.B.X>from+88,"the raven follows at once, "+raven.B.Doing+" "+raven.B.Name+" "+(raven.B.X-from));
+                        raven.Until(z=>z.Gap<1.2,4);
+                        Check(raven.Gap<1.2,"the raven catches up, "+raven.Gap);
+                        raven.Wait(.3);
+                        raven.S.LeftDown=true;
+                        raven.Tick();
+                        raven.Until(z=>z.B.Name=="tap_l",3);
+                        Check(!raven.B.Bird && raven.B.Name=="tap_l","a click turns the raven back into Rera, "+raven.B.Name);
+                        raven=new Rig(7);
+                        raven.B.Use(cb.Clips);
+                        raven.Meet();
+                        raven.B.Ask("bird");
+                        raven.Until(z=>z.B.Bird,8);
+                        raven.B.Use(cast["ciko"].Clips);
+                        raven.Wait(5);
+                        Check(!raven.B.Bird && cast["ciko"].Clips.ContainsKey(raven.B.Name),"another character is no raven");
+                        // following is as quick as Iora's
+                        double hers=0, others=0;
+                        for (int seed=0;seed<20;seed++) foreach (var who in new[]{"rera","iora"})
+                        {
+                            var race=new Rig(seed); race.B.Use(cast[who].Clips); race.Meet(); race.Move(2400,0,.35); double began=race.B.Clock; race.Until(z=>z.Gap<1.2,6);
+                            if (who=="rera") hers+=race.B.Clock-began; else others+=race.B.Clock-began;
+                        }
+                        Check(hers<others*1.05,"Rera follows as quickly as Iora, "+hers/20+" s against "+others/20+" s");
+                    }
                     if (info.Id=="usagiGreen")
                     {
                         var swing = new Rig();
@@ -264,6 +318,7 @@ namespace MeowCursor
                             for (int b = 0; b < nb; b++)
                             {
                                 if (cb.Bones[b].StartsWith("eye") || cb.Bones[b].StartsWith("pup") || cb.Bones[b].StartsWith("mouth")) continue;
+                                if (m.Pose[b * 10 + 7] < .01f || was[b * 10 + 7] < .01f || cb.Bones[b].StartsWith("spark")) continue;      // not to be seen, or a spark of magic
                                 double d = 0; for (int k = 0; k < 3; k++) d += Math.Pow(m.Pose[b * 10 + k] - was[b * 10 + k], 2);
                                 if (d > hop * hop) { hop = Math.Sqrt(d); what = cb.Bones[b] + " in " + r.B.Doing + "/" + r.B.Name; }
                             }
@@ -273,7 +328,7 @@ namespace MeowCursor
                     Check(hop < .16, info.Id + " moves smoothly, " + hop + " " + what);
                 }
                 // Verify Ditto Transform renders cleanly across all playable target characters
-                int wantTargets = Settings.IsPublic ? 11 : 12;
+                int wantTargets = Settings.IsPublic ? 12 : 13;
                 Check(CharacterInfo.DittoTargets.Length == wantTargets, "ditto has all " + wantTargets + " transform targets (" + CharacterInfo.DittoTargets.Length + ")");
                 foreach (var tid in CharacterInfo.DittoTargets)
                 {
@@ -288,7 +343,7 @@ namespace MeowCursor
                     Check(solid > 2000 && edge == 0, "ditto transformed as " + tid + " draws cleanly (" + solid + ", edge " + edge + ")");
                 }
                 // Verify Shading OFF (low-lag mode) renders cleanly without artifacts or cutoff
-                foreach (var sid in new[] { Settings.DefaultCharacter, "usagiGreen", "pikachu", "shin", "ciko", "iora", "ditto" })
+                foreach (var sid in new[] { Settings.DefaultCharacter, "usagiGreen", "pikachu", "shin", "ciko", "iora", "rera", "ditto" })
                 {
                     var sb = cast[sid]; var m = new Motion(sb); for (int i = 0; i < 20; i++) m.Preview(.05, "idle", 0, -.2, 0);
                     var coat = CharacterInfo.Find(sid).FixedCoat ?? Coat.Presets[0];
@@ -310,9 +365,9 @@ namespace MeowCursor
             var s = new Settings(); Check(s.CoatFor("ciko") == CharacterInfo.Find("ciko").FixedCoat, "nobody is dressed to begin with"); s.SetLook("ciko", Look.Parse("costume=cape;fur#112233")); s.SetLook("shin", Look.Parse("fur#445566"));
             var t = Settings.Parse(s.Serialize()); Check(t.LookFor("ciko").ToString() == "costume=cape;fur#112233" && t.CoatFor("ciko").Base == 0x112233 && t.CoatFor("ciko").Look != null && t.CoatFor("shin").Base == 0x445566, "settings keep every look");
             var u = t.Clone(); t.SetLook("ciko", null); Check(u.CoatFor("ciko").Base == 0x112233 && t.CoatFor("ciko").Look == null, "a copy of the settings keeps its own looks"); u.LookFor("ciko").SetColour("fur", 0); Check(u.CoatFor("ciko").Base == 0x112233, "a look only changes when it is put back");
-            foreach (var id in new[] { "ciko", "iora" })
+            foreach (var id in new[] { "ciko", "iora", "rera" })
             {
-                var b = Body.FromResource(id + "3d.bin", true, id); var w = b.Wardrobe; Check(w != null, id + " has a wardrobe"); var plain = w.Dress(b, null); Check(plain.Tris.Length == b.Tris.Length, id + " is born in the first choices"); int looks = 0;
+                if (Only != null && id != Only) continue; var b = Body.FromResource(id + "3d.bin", true, id); var w = b.Wardrobe; Check(w != null, id + " has a wardrobe"); var plain = w.Dress(b, null); Check(plain.Tris.Length == b.Tris.Length, id + " is born in the first choices"); int looks = 0;
                 Check(w.Dress(b, Look.Parse("costume=nothingLikeThis;hair=neither")).Tris.Length == plain.Tris.Length, id + " ignores an unknown choice");
                 using (var studio = new Studio(b)) foreach (var slot in new[] { "costume", "hair", "eye", "brow", "lash", "nose", "mouth" })
                 {
@@ -416,6 +471,10 @@ namespace MeowCursor
             Check(b.Serialize() == s.Serialize() && !b.Shading && b.JumpOffText && b.FadeOnText && b.TextOpacity == 60 && b.Character == "ditto" && b.DittoForms.Count == 4 && b.DittoForms.Contains("pikachu") && b.DittoForms.Contains("shin") && !b.DittoForms.Contains("nyaoha"), "settings + shading + dittoForms survive a round trip");
             Check(Settings.Parse("follow=False\nsize=90").Shading && Settings.Parse("follow=False\nsize=90").Size == 90 && Settings.Parse("follow=False\nsize=90").Character == Settings.DefaultCharacter && Settings.Parse("follow=False\nsize=90").DittoForms.Count == CharacterInfo.DittoTargets.Length, "version 1/2 settings still load with shading on and all ditto forms enabled");
             var fresh = Settings.Parse("avoidText=True\ntextOpacity=0"); Check(!fresh.JumpOffText && !fresh.FadeOnText && fresh.TextOpacity == Settings.MinOpacity && !new Settings().JumpOffText && !new Settings().FadeOnText, "minding text is off until it is chosen, also after the earlier version");
+            var pen = new Settings { Character = "ciko" }; Check(pen.Pointing == PointerStyle.Laser, "the laser is the usual pointer"); pen.Character = "rera"; Check(pen.Pointing == PointerStyle.Pencil, "Rera brings the pencil"); pen.Character = "ciko"; Check(pen.Pointing == PointerStyle.Laser, "and takes it with her");
+            pen.Pointing = PointerStyle.Normal; pen.Character = "rera"; Check(pen.Pointing == PointerStyle.Pencil, "the pencil comes whatever was chosen before"); pen = Settings.Parse(pen.Serialize()); pen.Character = "iora"; Check(pen.Pointing == PointerStyle.Normal, "the plain arrow comes back, also after a restart");
+            pen.Character = "rera"; pen.Pointing = PointerStyle.Laser; pen = Settings.Parse(pen.Serialize()); Check(pen.Pointing == PointerStyle.Laser, "Rera may have another pointer"); pen.Character = "shin"; Check(pen.Pointing == PointerStyle.Normal, "which does not touch the others"); pen.Pointing = PointerStyle.Pencil; Check(Settings.Parse(pen.Serialize()).Pointing == PointerStyle.Pencil, "anybody can have the pencil");
+            foreach (Pointer.Extra extra in Enum.GetValues(typeof(Pointer.Extra))) foreach (int size in new[] { 48, 72, 96, 144 }) using (var pic = Pointer.Pencil(size, extra)) { int tip = pic.GetPixel(size * 5 / 64, size * 5 / 64).A, paint = 0; for (int y = 0; y < size; y++) for (int x = 0; x < size; x++) if (pic.GetPixel(x, y).A > 200) paint++; Check(tip > 200 && paint > size * size / 6 && paint < size * size * 3 / 4, "pencil " + size + " " + extra + " has its tip at the hot spot (" + tip + ", " + paint + ")"); }
             Check(Settings.Parse("character=bogus").Character == Settings.DefaultCharacter, "bad character is tamed");
             if (Settings.IsPublic) Check(Settings.Parse("character=cat").Character == "usagiGreen", "a saved cat falls back to the default character");
             Check(Settings.Parse("dittoForms=bogus,rowlet").DittoForms.Count == 1, "bad dittoForms are tamed"); Check(Settings.Parse("volume=900").Volume == 100, "bad volume is tamed"); Check(Settings.Parse("size=99999\nbase=zzz\n=\ngarbage\npattern=77").Size == Settings.MaxSize, "bad settings are tamed");
@@ -496,7 +555,7 @@ namespace MeowCursor
                 {
                     if (i % 1000 == 300) Write(r.S.Text, (int)Math.Max(0, r.B.X - 300), 0, (int)Math.Min(1920, r.B.X + 300), 1080); if (i % 1000 == 900) Write(r.S.Text, 0, 0, 1920, 1080, false);
                     r.B.Step(.01, r.S); r.B.Sounds.Clear(); Array.Copy(m.Pose, was, was.Length); m.Step(.01, r.B, 88 / Body.Standing); if (i < 5 || r.B.Doing != "notice") continue;
-                    for (int b = 0; b < who.Value.Bones.Length; b++) { var n = who.Value.Bones[b]; if (n.StartsWith("eye") || n.StartsWith("pup") || n.StartsWith("mouth")) continue; double d = 0; for (int k = 0; k < 3; k++) d += Math.Pow(m.Pose[b * 10 + k] - was[b * 10 + k], 2); if (d > hop * hop) { hop = Math.Sqrt(d); what = who.Key + " " + n + " in " + r.B.Name; } }
+                    for (int b = 0; b < who.Value.Bones.Length; b++) { var n = who.Value.Bones[b]; if (n.StartsWith("eye") || n.StartsWith("pup") || n.StartsWith("mouth") || n.StartsWith("spark") || m.Pose[b * 10 + 7] < .01f || was[b * 10 + 7] < .01f) continue; double d = 0; for (int k = 0; k < 3; k++) d += Math.Pow(m.Pose[b * 10 + k] - was[b * 10 + k], 2); if (d > hop * hop) { hop = Math.Sqrt(d); what = who.Key + " " + n + " in " + r.B.Name; } }
                 }
             }
             Check(hop < .16, "notices and jumps smoothly, " + hop + " " + what);

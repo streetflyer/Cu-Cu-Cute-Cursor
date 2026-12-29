@@ -30,6 +30,15 @@ namespace MeowCursor
         static double Ease(double x) { x = Math.Max(0, Math.Min(1, x)); return x * x * (3 - 2 * x); }
         static double Limit(double v, double m) { return Math.Max(-m, Math.Min(m, v)); }
 
+        /// <summary>Where a point fixed to a bone is on screen, from the floor point, in art units; false when that bone is not showing.</summary>
+        public bool Spot(string bone, float x, float y, float z, out float sx, out float sy)
+        {
+            sx = sy = 0; int o = Array.IndexOf(body.Bones, bone) * 10; if (o < 0 || Pose[o + 7] < .3f) return false;
+            x *= Pose[o + 7]; y *= Pose[o + 8]; z *= Pose[o + 9]; float X = Pose[o + 3], Y = Pose[o + 4], Z = Pose[o + 5], W = Pose[o + 6], tx = 2 * (Y * z - Z * y), ty = 2 * (Z * x - X * z), tz = 2 * (X * y - Y * x);
+            float px = Pose[o] + x + W * tx + Y * tz - Z * ty, py = Pose[o + 1] + y + W * ty + Z * tx - X * tz, pz = Pose[o + 2] + z + W * tz + X * ty - Y * tx, c = (float)Math.Cos(Angle), s = (float)Math.Sin(Angle);
+            sx = px * c - py * s; sy = -((px * s + py * c) * (float)Body.Tilt + pz * .8910065f); return true;
+        }
+
         /// <summary>u: px per art unit.</summary>
         public void Step(double dt, Brain n, double u)
         {
@@ -44,7 +53,9 @@ namespace MeowCursor
         {
             Angle = angle; Spring(ref look, ref lookV, lookTo, 12, dt); Spring(ref sway, ref swayV, Limit(-spin * .16, 1.3), 11, dt);
             double r0 = Ease((v - .9) / 1.6), m0 = Ease((v - .04) / .4); run += (r0 - run) * (1 - Math.Exp(-dt / .07)); going += (m0 - going) * (1 - Math.Exp(-dt / .06));
-            phase += dt * Math.Max(.7 * going, Math.Min(2.6 + 1.5 * run, v / (body.Id=="shin" ? .535 + .39 * run : .284 + .60 * run))); idle += dt / body.Clips["idle"].Seconds;
+            double step = Math.Max(.7 * going, Math.Min(2.6 + 1.5 * run, v / (body.Id=="shin" ? .535 + .39 * run : .284 + .60 * run)));
+            if (body.Id == "rera") step += (1.15 - step) * run;         // on the broom: she glides, there are no steps to match
+            phase += dt * step; idle += dt / body.Clips["idle"].Seconds;
             body.Sample("idle", idle, Pose); if (going > .001) { body.Sample("walk", phase, a); if (run > .001) { body.Sample("run", phase, b); body.Mix(a, b, 0, (float)run); } body.Mix(Pose, a, 0, (float)going); }
 
             var top = layers.Count > 0 ? layers[layers.Count - 1] : null;
