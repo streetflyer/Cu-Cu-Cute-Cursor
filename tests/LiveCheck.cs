@@ -179,7 +179,7 @@ namespace MeowCursor
             pad.Paint += delegate(object o, Forms.PaintEventArgs e)
             {
                 if (!written) return; using (var font = new Font(FontFamily.GenericSansSerif, 15, GraphicsUnit.Pixel)) for (int y = column.Top; y < column.Bottom; y += 23)
-                    e.Graphics.DrawString("Once upon a time there was a small companion who lived on a desktop and never, ever wanted to stand in the way of a good story. It went on for many pages and nobody minded at all.", font, Brushes.Black, new RectangleF(column.X, y, column.Width, 22));
+                    e.Graphics.DrawString("Once upon a time there was a small companion who lived on a desktop and never, ever wanted to stand in the way of a good story. It went on for many pages and nobody minded at all.", font, Brushes.Black, new RectangleF(column.X, y, column.Width, 22), new StringFormat(StringFormatFlags.NoWrap));
             };
             var spot = new POINT(area.X + area.Width / 2, area.Y + area.Height / 2); var overlay = new Overlay(Body.LoadCast(), new Settings { Character = who, Laser = false, Sound = false, Toys = false, HideFullscreen = false }) { ProbeTarget = delegate { return spot; } };
             var b = overlay.Brain; Action<string> shot = delegate(string n) { using (var p = new Bitmap(480, 360)) using (var g = Graphics.FromImage(p)) { g.CopyFromScreen((int)b.X - 240, (int)b.Y - 230, 0, 0, p.Size); p.Save(Path.Combine(output, n + (k++).ToString("D3") + ".png"), ImageFormat.Png); } };
