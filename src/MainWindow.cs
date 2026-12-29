@@ -14,7 +14,7 @@ using Gdi = System.Drawing;
 namespace MeowCursor
 {
     /// <summary>The settings window. Every change applies at once; there is no OK button.</summary>
-    sealed class MainWindow
+    sealed partial class MainWindow
     {
         // name, Thai, English, what triggers it (Thai, English)
         static readonly string[][] PoseList =
@@ -102,7 +102,7 @@ namespace MeowCursor
             cat = F<Image>("Cat");
             using (var ico = typeof(MainWindow).Assembly.GetManifestResourceStream("app.ico")) Window.Icon = BitmapFrame.Create(ico, BitmapCreateOptions.None, BitmapCacheOption.OnLoad);
 
-            previewRequest=ask; BuildChars(); BuildDittoChecks(ask); if (!Settings.IsPublic) BuildCoats(); BuildToys(ask); BuildPoses(); BuildCompass();
+            previewRequest=ask; BuildChars(); BuildDittoChecks(ask); if (!Settings.IsPublic) BuildCoats(); BuildToys(ask); BuildPoses(); BuildCompass(); BuildLook();
             using (var dot = Pointer.Draw(64, false)) F<Image>("LaserPic").Source = ToSource(dot);
             if (Settings.IsPublic)
             {
@@ -114,7 +114,7 @@ namespace MeowCursor
             F<Button>("CreditOriginal").Click += delegate { Program.OpenUrl(Settings.OriginalUrl); };
             F<Button>("CreditAuthor").Click += delegate { Program.OpenUrl(Settings.AuthorXUrl); };
 
-            foreach (var n in new[] { "TabCat", "TabHow", "TabPose" }) F<RadioButton>(n).Checked += delegate { ShowTab(); };
+            foreach (var n in new[] { "TabCat", "TabLook", "TabHow", "TabPose" }) F<RadioButton>(n).Checked += delegate { ShowTab(); };
             for (int i = 0; i < 4; i++) { var p = (Pattern)i; F<RadioButton>("Pat" + i).Checked += delegate { if (!loading) { s.Coat.Pattern = p; Custom(); } }; }
             Swatch("ColBase", delegate { return s.Coat.Base; }, delegate(int c) { s.Coat.Base = c; });
             Swatch("ColMark", delegate { return s.Coat.Mark; }, delegate(int c) { s.Coat.Mark = c; });
@@ -181,7 +181,7 @@ namespace MeowCursor
             foreach (var kv in dittoChecks) kv.Value.IsChecked = s.DittoForms.Contains(kv.Key);
             for (int i = 0; i < chars.Count; i++) chars[i].IsChecked = CharacterInfo.All[i].Id == s.Character;
             for (int i = 0; i < coats.Count; i++) coats[i].IsChecked = Coat.Presets[i].Id == s.Coat.Id;
-            Texts(); loading = false;
+            SyncLook(); Texts(); loading = false;
         }
         void Paint(string n, int rgb) { F<Button>(n).Background = new SolidColorBrush(Rgb(rgb)); }
         static Color Rgb(int c) { return Color.FromRgb((byte)(c >> 16), (byte)(c >> 8), (byte)c); }
@@ -219,8 +219,9 @@ namespace MeowCursor
         void ShowTab()
         {
             F<StackPanel>("PageCat").Visibility = On("TabCat") ? Visibility.Visible : Visibility.Collapsed; F<StackPanel>("PageHow").Visibility = On("TabHow") ? Visibility.Visible : Visibility.Collapsed;
+            F<StackPanel>("PageLook").Visibility = On("TabLook") ? Visibility.Visible : Visibility.Collapsed;
             F<StackPanel>("PagePose").Visibility = On("TabPose") ? Visibility.Visible : Visibility.Collapsed;
-            petting = 0; playing = true; SetAnim(On("TabPose") ? "idle" : "sit_loop"); Texts();
+            petting = 0; playing = true; SetAnim(On("TabPose") || On("TabLook") ? "idle" : "sit_loop"); if (On("TabLook")) SetDir(0); Texts();
         }
 
         void BuildChars()
@@ -374,7 +375,7 @@ namespace MeowCursor
                 canvas = new Gdi.Bitmap(w, h, Gdi.Imaging.PixelFormat.Format32bppPArgb); gfx = Gdi.Graphics.FromImage(canvas);
                 surface = new WriteableBitmap(w, h, 96 * k, 96 * k, PixelFormats.Pbgra32, null); cat.Source = surface;
             }
-            Motion.Spring(ref angle, ref spin, aim, 12, Math.Max(.001, dt)); motion.Preview(Math.Max(.001, dt), a.Name, Math.Min(t, a.Loop ? t : a.Frames - 1), angle, spin); float u = (float)(192 * k);
+            Motion.Spring(ref angle, ref spin, aim, 12, Math.Max(.001, dt)); motion.Preview(Math.Max(.001, dt), a.Name, Math.Min(t, a.Loop ? t : a.Frames - 1), angle, spin); float u = (float)((On("TabLook") ? 236 : 192) * k);       // closer by while dressing
             string activeId = s.Character == "ditto" ? dittoPreview : s.Character;
             bool dittoFace = s.Character == "ditto" && dittoPreview != "ditto";
             var pic = studio.Draw(motion, s.CoatFor(activeId), u, 0, 0, dittoFace, s.Shading); gfx.Clear(Gdi.Color.Transparent); gfx.DrawImageUnscaled(pic, w / 2 - studio.AX, (int)(h * .74) - studio.AY);
@@ -406,7 +407,7 @@ namespace MeowCursor
             double r = (c >> 16 & 255) / 255.0, g = (c >> 8 & 255) / 255.0, b = (c & 255) / 255.0, mx = Math.Max(r, Math.Max(g, b)), d = mx - Math.Min(r, Math.Min(g, b));
             h = d == 0 ? 0 : mx == r ? ((g - b) / d + 6) % 6 / 6 : mx == g ? ((b - r) / d + 2) / 6 : ((r - g) / d + 4) / 6; sat = mx == 0 ? 0 : d / mx; v = mx;
         }
-        void Pick(UIElement at, int start, Action<int> set)
+        void Pick(UIElement at, int start, Action<int> set, Action clear = null)
         {
             const double W = 224, H = 150; double h, sv, v; ToHsv(start, out h, out sv, out v);
             var hue = new Border { CornerRadius = new CornerRadius(8) }; var field = new Grid { Width = W, Height = H, ClipToBounds = true, Cursor = Cursors.Cross, Background = Brushes.Transparent };
@@ -429,11 +430,13 @@ namespace MeowCursor
             bar.ValueChanged += delegate { if (!busy) { h = bar.Value; show(true); } };
             hex.TextChanged += delegate { int c; if (!busy && hex.IsKeyboardFocused && Settings.TryHex(hex.Text, out c)) { ToHsv(c, out h, out sv, out v); busy = true; bar.Value = h; busy = false; show(true); } };
             var box = new StackPanel { Margin = new Thickness(14) }; box.Children.Add(field); box.Children.Add(barBox); box.Children.Add(hex); show(false);
+            var back = new Button { Style = (Style)Window.FindResource("Plain"), Content = s.L("สีเดิม", "Original colour"), FontSize = 12.5, Margin = new Thickness(0, 10, 0, 0) }; if (clear != null) box.Children.Add(back);
             var pop = new Popup
             {
                 PlacementTarget = at, Placement = PlacementMode.Bottom, StaysOpen = false, AllowsTransparency = true, VerticalOffset = 4,
                 Child = new Border { Background = Brushes.White, CornerRadius = new CornerRadius(14), BorderBrush = (Brush)Window.FindResource("Hair"), BorderThickness = new Thickness(1), Child = box, Margin = new Thickness(0, 0, 12, 14), Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 16, ShadowDepth = 3, Opacity = .18 } }
             };
+            back.Click += delegate { pop.IsOpen = false; clear(); };
             pop.IsOpen = true;
         }
 

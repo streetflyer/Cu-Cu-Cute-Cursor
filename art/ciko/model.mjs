@@ -1,9 +1,15 @@
 // Ciko's shape: one soft body grown from distance functions, plus face decals, whiskers and a bow tie.
 // Space is the same as every other buddy: +X is Ciko's left, +Y is behind, +Z is up, the floor is z = 0.
 
-export const MAT = { fur: 0, ink: 33, white: 5, blush: 49, earPink: 50, bow: 51, bowDark: 52, tongue: 53, nose: 54, whisker: 55 };
+export const MAT = { fur: 0, ink: 33, white: 5, blush: 49, earPink: 50, bow: 51, bowDark: 52, tongue: 53, nose: 54, whisker: 55, own: 56 };
+const rgb = (r, g, b) => [r / 255, g / 255, b / 255];
+/** The colours of the materials that can be changed, as the app paints them. */
+const INK = [0.114, 0.094, 0.125], NOSE = rgb(222, 142, 158), BLUSH = rgb(241, 178, 199), EAR = rgb(243, 196, 200), BOW = rgb(207, 76, 86), BOW_DARK = rgb(92, 30, 42);
 
-import { clamp, lerp, ell, smin, capsule, surface, line, oval, poly, curve, any, mirror, decal, tube } from '../kit/shape.mjs';
+import { clamp, lerp, ell, smin, capsule, surface, line, oval, poly, curve, any, mirror, onto, decal, tube } from '../kit/shape.mjs';
+import { Wardrobe, ALONG, ABOVE } from '../kit/look.mjs';
+import { EYES, BROWS, LASHES, NOSES, MOUTHS } from '../kit/face.mjs';
+import { hairStyles, costumes } from './wardrobe.mjs';
 
 const { sin, cos, min, max, abs, hypot, PI } = Math;
 
@@ -83,7 +89,7 @@ function tailAt(x, y, z) {
 }
 
 /** Distance to every part; the smallest ones decide which bones move a point. */
-function parts(x, y, z) {
+export function parts(x, y, z) {
   const p = {};
   p.head = headOnly(x, y, z);
   p['ear.L'] = ear(x, y, z, 1); p['ear.R'] = ear(x, y, z, -1);
@@ -133,11 +139,17 @@ function pale(x, y, z) {
 
 // ---------------------------------------------------------------- putting Ciko together
 export function buildModel(step = 0.0095) {
-  const pos = [], fields = [], mats = [], weights = [], tris = [];
-  const add = (mesh, mat, bone, attr) => {
+  const pos = [], fields = [], mats = [], weights = [];
+  const wardrobe = new Wardrobe({ eye: 'own', brow: 'own', lash: 'own', nose: 'own', mouth: 'own', hair: 'none', costume: 'own' });
+  /** mat: a material number, or a colour (or a function of the place that gives one). zone: [name, colour] when the colour can be changed, or a function that gives that. */
+  const add = (mesh, mat, bone, attr, zone) => {
     const base = pos.length;
-    mesh.V.forEach((p, i) => { pos.push(p); fields.push(attr ? attr[i] : [-0.05, -0.05, -0.05, -0.05, -0.05]); mats.push(mat); weights.push(typeof bone === 'string' ? [[B[bone], 1]] : bone[i]); });
-    for (const t of mesh.T) tris.push(t + base);
+    mesh.V.forEach((p, i) => {
+      const own = typeof mat === 'function' ? mat(...p) : mat, c = Array.isArray(own) ? own : null, z = typeof zone === 'function' ? zone(...p) : zone;
+      pos.push(p); fields.push(c ? [...c, 0, 0] : attr ? attr[i] : [-0.05, -0.05, -0.05, -0.05, -0.05]); mats.push(c ? MAT.own : mat);
+      weights.push(typeof bone === 'string' ? [[B[bone], 1]] : typeof bone === 'function' ? bone(...p).map(([n, w]) => [B[n], w]) : bone[i]); wardrobe.corner(z ? wardrobe.zone(...z) : undefined);
+    });
+    for (const t of mesh.T) wardrobe.triangle(t + base);
   };
 
   // --- body
@@ -173,32 +185,66 @@ export function buildModel(step = 0.0095) {
 
   // --- face
   const F = headOnly, S = 0.0045, UP = 0.042;                       // UP: the whole drawing sits this much higher than its numbers say
-  const face = (bone, mat, shape, [x0, z0, x1, z1], lift = 0.010) => add(decal((x, z) => shape(x, z - UP), [x0, z0 + UP, x1, z1 + UP], S, lift, F), mat, bone);
-  const EX = 0.138, EZ = 0.665;
-  face('head', MAT.blush, mirror(oval(0.232, 0.612, 0.042, 0.025)), [-0.30, 0.57, 0.30, 0.65], 0.007);
-  face('head', MAT.ink, mirror(line(curve(10, (t) => [EX - 0.036 + 0.068 * t, 0.808 + 0.021 * sin(PI * (0.10 + 0.86 * t))]), 0.0062)), [-0.20, 0.79, 0.20, 0.85]);
-  face('head', MAT.ink, poly([[-0.026, 0.640], [0.026, 0.640], [0.006, 0.612], [-0.006, 0.612]], 0.0105), [-0.05, 0.59, 0.05, 0.665], 0.011);
-  face('head', MAT.nose, poly([[-0.024, 0.638], [0.024, 0.638], [0.005, 0.614], [-0.005, 0.614]], 0.0045), [-0.05, 0.59, 0.05, 0.665], 0.015);
+  const face = (bone, mat, shape, [x0, z0, x1, z1], lift = 0.010, zone, step = S) => add(decal((x, z) => shape(x, z - UP), [x0, z0 + UP, x1, z1 + UP], step, lift, F), mat, bone, null, zone);
+  const EX = 0.138, EZ = 0.665, WZ = 0.683, spot = (x, z) => [x, onto(F, x, z + UP), z + UP];
+  const EYE = ['eye', INK], IRIS = rgb(120, 92, 190), LINE = ['brow', INK], LIPS = ['mouth', INK], NOSEY = ['nose', NOSE];
+  const wear = (slot, option, how, fn) => wardrobe.part(slot, option, how, fn), eyeAt = (z) => ({ twin: true, at: spot(EX, z), eye: spot(EX, z) });
+  face('head', MAT.blush, mirror(oval(0.232, 0.612, 0.042, 0.025)), [-0.30, 0.57, 0.30, 0.65], 0.007, ['cheek', BLUSH]);
 
-  face('eyes_def', MAT.ink, mirror(oval(EX, EZ, 0.0235, 0.031)), [-0.18, 0.62, 0.18, 0.71]);
-  face('eyes_def', MAT.white, any(oval(-EX + 0.007, EZ + 0.011, 0.0062, 0.0075), oval(EX + 0.007, EZ + 0.011, 0.0062, 0.0075)), [-0.18, 0.65, 0.18, 0.70], 0.0135);
-  face('eyes_lid', MAT.ink, mirror(line([[EX - 0.070, 0.740], [EX, 0.738], [EX + 0.066, 0.727]], 0.0105, 0.25)), [-0.23, 0.715, 0.23, 0.76], 0.0115);
-  face('eyes_happy', MAT.ink, mirror(line(curve(14, (t) => [EX - 0.048 + 0.096 * t, 0.650 + 0.046 * sin(PI * t)]), 0.0095)), [-0.21, 0.63, 0.21, 0.72]);
-  face('eyes_shut', MAT.ink, mirror(line(curve(14, (t) => [EX - 0.052 + 0.104 * t, 0.678 - 0.026 * sin(PI * t)]), 0.0092)), [-0.21, 0.63, 0.21, 0.70]);
-  face('eyes_wide', MAT.ink, mirror(oval(EX, 0.683, 0.036, 0.046)), [-0.19, 0.62, 0.19, 0.74]);
-  face('eyes_wide', MAT.white, any(oval(-EX + 0.011, 0.700, 0.0125, 0.0145), oval(EX + 0.011, 0.700, 0.0125, 0.0145), oval(-EX - 0.012, 0.663, 0.006, 0.007), oval(EX - 0.012, 0.663, 0.006, 0.007)), [-0.19, 0.64, 0.19, 0.73], 0.0135);
-  const swirl = curve(44, (t) => [EX + (0.006 + 0.040 * t) * cos(13 * t), 0.680 + (0.006 + 0.040 * t) * sin(13 * t)]);
-  face('eyes_dizzy', MAT.ink, mirror(line(swirl, 0.0062, 0.1)), [-0.20, 0.62, 0.20, 0.74]);
+  const browAt = { twin: true, at: spot(EX, 0.822), eye: spot(EX, EZ), follow: ABOVE }, BB = [-0.24, 0.77, 0.24, 0.875];
+  wear('brow', 'own', browAt, () => face('head', MAT.ink, mirror(line(curve(10, (t) => [EX - 0.036 + 0.068 * t, 0.808 + 0.021 * sin(PI * (0.10 + 0.86 * t))]), 0.0062)), [-0.20, 0.79, 0.20, 0.85], 0.010, LINE));
+  wear('brow', 'none', {}, () => {});
+  for (const k in BROWS) wear('brow', k, browAt, () => face('head', MAT.ink, BROWS[k](EX, 0.820, 0.036, 0.0062, 0), BB, 0.010, LINE));
 
-  const smile = curve(16, (t) => [0.150 * t, 0.584 - 0.036 * sin(PI * t ** 0.92) + 0.018 * t ** 3]);
-  const lip = any(mirror(line(smile, 0.0072, 0.2)), line([[0, 0.612], [0, 0.584]], 0.0055, 0));
-  face('mouth_def', MAT.ink, lip, [-0.18, 0.53, 0.18, 0.63], 0.010);
-  face('mouth_open', MAT.ink, lip, [-0.18, 0.53, 0.18, 0.63], 0.012);
-  const jaw = [...curve(12, (t) => [-0.060 + 0.120 * t, 0.560 + 0.020 * (1 - abs(1 - 2 * t))]), ...curve(14, (t) => [0.060 * cos(PI * t), 0.556 - 0.052 * sin(PI * t)])];
-  face('mouth_open', MAT.ink, poly(jaw, 0.0045), [-0.09, 0.47, 0.09, 0.60], 0.008);
-  face('mouth_open', MAT.tongue, (x, z) => max(poly(jaw, -0.006)(x, z), oval(0, 0.514, 0.046, 0.028)(x, z)), [-0.09, 0.47, 0.09, 0.60], 0.0115);
-  face('mouth_o', MAT.ink, any(oval(0, 0.548, 0.034, 0.040), line([[0, 0.612], [0, 0.584]], 0.0055, 0)), [-0.06, 0.49, 0.06, 0.63]);
-  face('mouth_o', MAT.tongue, (x, z) => max(oval(0, 0.548, 0.026, 0.032)(x, z), oval(0, 0.522, 0.030, 0.022)(x, z)), [-0.06, 0.49, 0.06, 0.62], 0.0135);
+  const noseAt = { at: spot(0, 0.627) }, NB = [-0.06, 0.57, 0.06, 0.68];
+  wear('nose', 'own', noseAt, () => {
+    face('head', MAT.ink, poly([[-0.026, 0.640], [0.026, 0.640], [0.006, 0.612], [-0.006, 0.612]], 0.0105), [-0.05, 0.59, 0.05, 0.665], 0.011);
+    face('head', MAT.nose, poly([[-0.024, 0.638], [0.024, 0.638], [0.005, 0.614], [-0.005, 0.614]], 0.0045), [-0.05, 0.59, 0.05, 0.665], 0.015, NOSEY);
+  });
+  for (const k in NOSES) wear('nose', k, noseAt, () => { for (const [role, shape, layer] of NOSES[k](0.628, 0.032)) {
+    if (role === 'nose') face('head', MAT.ink, (x, z) => shape(x, z) - 0.0052, NB, 0.011, undefined, 0.003);
+    face('head', role === 'nose' ? MAT.nose : MAT.white, shape, NB, 0.011 + 0.0035 * layer, role === 'nose' ? NOSEY : undefined, 0.003);
+  } });
+
+  wear('eye', 'own', eyeAt(EZ), () => {
+    face('eyes_def', MAT.ink, mirror(oval(EX, EZ, 0.0235, 0.031)), [-0.18, 0.62, 0.18, 0.71], 0.010, EYE);
+    face('eyes_def', MAT.white, any(oval(-EX + 0.007, EZ + 0.011, 0.0062, 0.0075), oval(EX + 0.007, EZ + 0.011, 0.0062, 0.0075)), [-0.18, 0.65, 0.18, 0.70], 0.0135);
+  });
+  wear('eye', 'own', eyeAt(WZ), () => {
+    face('eyes_wide', MAT.ink, mirror(oval(EX, 0.683, 0.036, 0.046)), [-0.19, 0.62, 0.19, 0.74], 0.010, EYE);
+    face('eyes_wide', MAT.white, any(oval(-EX + 0.011, 0.700, 0.0125, 0.0145), oval(EX + 0.011, 0.700, 0.0125, 0.0145), oval(-EX - 0.012, 0.663, 0.006, 0.007), oval(EX - 0.012, 0.663, 0.006, 0.007)), [-0.19, 0.64, 0.19, 0.73], 0.0135);
+  });
+  const paint = { dark: [MAT.ink], eye: [MAT.ink, EYE], iris: [IRIS, ['eye', IRIS]], white: [MAT.white], mouth: [MAT.ink, LIPS], tongue: [MAT.tongue] };
+  for (const k in EYES) for (const [bone, z, r] of [['eyes_def', EZ + 0.006, 0.044], ['eyes_wide', WZ, 0.052]]) wear('eye', k, eyeAt(z), () => {
+    for (const [role, shape, layer] of EYES[k](EX, z, r, [1, -1])) face(bone, paint[role][0], shape, [-0.24, 0.58, 0.24, 0.78], 0.010 + 0.0035 * layer, paint[role][1], 0.0036);
+  });
+  wear('eye', '*', eyeAt(EZ + 0.01), () => {
+    face('eyes_happy', MAT.ink, mirror(line(curve(14, (t) => [EX - 0.048 + 0.096 * t, 0.650 + 0.046 * sin(PI * t)]), 0.0095)), [-0.21, 0.63, 0.21, 0.72]);
+    face('eyes_shut', MAT.ink, mirror(line(curve(14, (t) => [EX - 0.052 + 0.104 * t, 0.678 - 0.026 * sin(PI * t)]), 0.0092)), [-0.21, 0.63, 0.21, 0.70]);
+    const swirl = curve(44, (t) => [EX + (0.006 + 0.040 * t) * cos(13 * t), 0.680 + (0.006 + 0.040 * t) * sin(13 * t)]);
+    face('eyes_dizzy', MAT.ink, mirror(line(swirl, 0.0062, 0.1)), [-0.20, 0.62, 0.20, 0.74]);
+  });
+  // the flat eyelid counts as Ciko's own lashes
+  wear('lash', 'own', { twin: true, follow: ABOVE, at: spot(EX, 0.735), eye: spot(EX, EZ) }, () => face('eyes_lid', MAT.ink, mirror(line([[EX - 0.070, 0.740], [EX, 0.738], [EX + 0.066, 0.727]], 0.0105, 0.25)), [-0.23, 0.715, 0.23, 0.76], 0.0115));
+  wear('lash', 'none', {}, () => {});
+  for (const k in LASHES) for (const [bone, z, rx, ry] of [['eyes_lid', EZ + 0.005, 0.034, 0.040], ['eyes_wide', WZ, 0.042, 0.050]])
+    wear('lash', k, { twin: true, follow: ALONG, at: spot(EX + 0.4 * rx, z + (k === 'lower' ? -0.6 : 0.8) * ry), eye: spot(EX, z) }, () => face(bone, MAT.ink, LASHES[k](EX, z, rx, ry, 0.028, 0.0056), [-0.25, 0.59, 0.25, 0.79], 0.012, undefined, 0.0032));
+
+  const smile = curve(16, (t) => [0.150 * t, 0.584 - 0.036 * sin(PI * t ** 0.92) + 0.018 * t ** 3]), MB = [-0.18, 0.47, 0.18, 0.63], mouthAt = { at: spot(0, 0.584) };
+  const stem = line([[0, 0.612], [0, 0.584]], 0.0055, 0), lip = any(mirror(line(smile, 0.0072, 0.2)), stem);
+  wear('mouth', 'own', mouthAt, () => face('mouth_def', MAT.ink, lip, MB, 0.010, LIPS));
+  for (const k in MOUTHS) wear('mouth', k, mouthAt, () => {
+    for (const [role, shape, layer] of MOUTHS[k](0.580, 0.062, 0.0072)) face('mouth_def', paint[role][0], role === 'mouth' ? any(shape, k === 'pout' ? oval(9, 9, 1, 1) : stem) : shape, MB, 0.010 + 0.0035 * layer, paint[role][1], 0.0036);
+  });
+  wear('mouth', '*', mouthAt, () => {
+    face('mouth_open', MAT.ink, lip, [-0.18, 0.53, 0.18, 0.63], 0.012);
+    const jaw = [...curve(12, (t) => [-0.060 + 0.120 * t, 0.560 + 0.020 * (1 - abs(1 - 2 * t))]), ...curve(14, (t) => [0.060 * cos(PI * t), 0.556 - 0.052 * sin(PI * t)])];
+    face('mouth_open', MAT.ink, poly(jaw, 0.0045), [-0.09, 0.47, 0.09, 0.60], 0.008);
+    face('mouth_open', MAT.tongue, (x, z) => max(poly(jaw, -0.006)(x, z), oval(0, 0.514, 0.046, 0.028)(x, z)), [-0.09, 0.47, 0.09, 0.60], 0.0115);
+    face('mouth_o', MAT.ink, any(oval(0, 0.548, 0.034, 0.040), stem), [-0.06, 0.49, 0.06, 0.63]);
+    face('mouth_o', MAT.tongue, (x, z) => max(oval(0, 0.548, 0.026, 0.032)(x, z), oval(0, 0.522, 0.030, 0.022)(x, z)), [-0.06, 0.49, 0.06, 0.62], 0.0135);
+  });
+  hairStyles(wear, add);
 
   for (const s of [1, -1]) {
     const w = (a, b, c) => add(tube(curve(8, (t) => [0, 1, 2].map((k) => (1 - t) * (1 - t) * a[k] + 2 * t * (1 - t) * b[k] + t * t * c[k] + (k === 2 ? UP : 0))).map(([x, y, z]) => [x * s, y, z]), 0.0095, 0.0055), MAT.whisker, 'head');
@@ -210,7 +256,7 @@ export function buildModel(step = 0.0095) {
     const X = (pts) => pts.map(([x, z]) => [s * x, z]);
     const inner = X([[0.282, 1.140], [0.255, 1.070], [0.225, 0.985], [0.205, 0.925], [0.262, 0.890], [0.288, 0.880], [0.300, 0.960], [0.294, 1.070]]);
     const ebox = s > 0 ? [0.14, 0.80, 0.36, 1.20] : [-0.36, 0.80, -0.14, 1.20];
-    add(turned(decal(poly(inner, 0.009), ebox, 0.0050, 0.0125, E)), MAT.earPink, 'ear.' + k);
+    add(turned(decal(poly(inner, 0.009), ebox, 0.0050, 0.0125, E)), MAT.earPink, 'ear.' + k, null, ['earIn', EAR]);
     const tuft = X([[0.190, 0.905], [0.196, 0.975], [0.222, 0.955], [0.222, 1.002], [0.246, 0.955], [0.262, 0.968], [0.258, 0.925], [0.284, 0.918], [0.262, 0.885], [0.225, 0.870]]);
     add(turned(decal(poly(tuft, 0.003), ebox, 0.0045, 0.0170, E)), MAT.white, 'ear.' + k);
 
@@ -220,21 +266,27 @@ export function buildModel(step = 0.0095) {
     const H = (along, across) => [s * (0.262 + 0.745 * along + 0.667 * across), 0.250 - 0.667 * along + 0.745 * across], hbox = [s * 0.262 - 0.07, 0.18, s * 0.262 + 0.07, 0.32];
     for (const o of [-0.016, 0.016]) add(decal(line([H(0.020, o), H(0.043, o * 1.1)], 0.0034, 0.4), hbox, 0.003, 0.006, hand), MAT.ink, 'fore.' + k);
     const pads = any(oval(...H(-0.006, 0), 0.0185, 0.0170), ...[-0.021, 0, 0.021].map((o) => oval(...H(0.026 - abs(o) * 0.25, o), 0.0088, 0.0088)));
-    add(decal(pads, hbox, 0.003, 0.0095, hand), MAT.blush, 'pads.' + k);
+    add(decal(pads, hbox, 0.003, 0.0095, hand), MAT.blush, 'pads.' + k, null, ['earIn', BLUSH]);
   }
 
   // --- collar and bow tie
+  const cloth = ['outfit', BOW];
   const band = (x, y, z) => { const r = hypot(x / 1.05, y - 0.008); return hypot(max(abs(r - 0.124) - 0.004, 0), max(abs(z - 0.425 - 0.10 * y) - 0.013, 0)) - 0.010; };
-  add(surface(band, [-0.17, -0.17, 0.37], [0.17, 0.18, 0.48], 0.009), MAT.bow, 'chest');
+  const collar = (zone, colour) => add(surface(band, [-0.17, -0.17, 0.37], [0.17, 0.18, 0.48], 0.009), colour, 'chest', null, [zone, Array.isArray(colour) ? colour : BOW]);
   const BY = -0.186, BZ = 0.378, flat = poly([[0.010, 0.010], [0.094, 0.056], [0.104, 0.040], [0.099, 0], [0.104, -0.044], [0.094, -0.058], [0.010, -0.010]], 0.009);
   const cut = (x, z) => flat(abs(x), z - BZ);                         // the bow as a flat drawing: two wings that flare away from the knot
   const wing = (x, y, z) => { const d = cut(x, z) + 0.012, w = abs(y - BY + 0.25 * abs(x)* 0.4) - 0.016; return min(max(d, w), 0) + hypot(max(d, 0), max(w, 0)) - 0.012; };
-  add(surface(wing, [-0.14, BY - 0.07, BZ - 0.09], [0.14, BY + 0.05, BZ + 0.09], 0.0055), MAT.bow, 'bow');
   const knot = (x, y, z) => ell(x, y, z, 0, BY - 0.012, BZ, 0.0250, 0.036, 0.0290);
-  add(surface(knot, [-0.04, BY - 0.06, BZ - 0.04], [0.04, BY + 0.04, BZ + 0.04], 0.005), MAT.bow, 'bow');
   const front = (x, y, z) => min(wing(x, y, z), knot(x, y, z)), bbox = [-0.13, BZ - 0.08, 0.13, BZ + 0.08];
   const ring = (x, z) => abs(oval(0, BZ, 0.0240, 0.0280)(x, z)) - 0.0034, hem = (x, z) => max(abs(cut(x, z) + 0.0055) - 0.0036, -oval(0, BZ, 0.024, 0.028)(x, z));
-  add(decal(any(ring, hem, mirror(line([[0.034, BZ + 0.003], [0.064, BZ + 0.013]], 0.0036, 0.6))), bbox, 0.003, 0.007, front), MAT.bowDark, 'bow');
+  wear('costume', 'own', {}, () => {
+    collar('outfit', MAT.bow);
+    add(surface(wing, [-0.14, BY - 0.07, BZ - 0.09], [0.14, BY + 0.05, BZ + 0.09], 0.0055), MAT.bow, 'bow', null, cloth);
+    add(surface(knot, [-0.04, BY - 0.06, BZ - 0.04], [0.04, BY + 0.04, BZ + 0.04], 0.005), MAT.bow, 'bow', null, cloth);
+    add(decal(any(ring, hem, mirror(line([[0.034, BZ + 0.003], [0.064, BZ + 0.013]], 0.0036, 0.6))), bbox, 0.003, 0.007, front), MAT.bowDark, 'bow', null, ['trim', BOW_DARK]);
+  });
+  costumes(wear, add, { collar, body, bodyWeights });
 
-  return { pos, fields, mats, weights, tris, bodyCount: nv };
+  const look = wardrobe.finish();
+  return { pos, fields, mats, weights, tris: look.tris, look, bodyCount: nv };
 }

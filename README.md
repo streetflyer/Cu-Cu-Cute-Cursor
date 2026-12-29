@@ -30,6 +30,7 @@ A fan-made 3D sticker desktop buddy app for **Windows 10 & 11** + a real-time **
 ## Key Features
 
 - **Full Monitor Refresh Rate:** Live OpenGL 3.3 skinning, smooth spring-driven head/tail physics, pose blending, and die-cut sticker outlines synced to DWM.
+- **Customise Tab:** Give Ciko and Iora a new costume, hairstyle, eyes, eyebrows, eyelashes, nose and mouth, resize each part of the face, and recolour them. Every other buddy can be recoloured. Each look is remembered per buddy, with one click back to the original.
 - **Low-Lag Mode (`Shading` toggle):** Enabled by default (`ON`) for soft cel-shading and floor shadows. Turn `Shading` **OFF** in Behaviour or the tray menu to skip shadow/blur passes and cut GPU load dramatically while keeping crisp outlines and full refresh rate.
 - **Reliable `Ctrl+Alt+M` Hotkey:** Instant hide/summon toggle with automatic zero-hook fallback when other apps (such as NVIDIA Overlay or Discord) claim the global shortcut.
 - **Interactive Toys & Voices:** Yarn ball (pick up & throw), wind-up mouse, butterfly, cardboard box, and cushion; auto-mutes and hides during full-screen games/video.
@@ -64,11 +65,12 @@ Pure C# 5 on **.NET Framework 4.8** — compiles directly with Windows' built-in
 | `src/Live.cs` | OpenGL 3.3 sticker renderer, `Shading` ON/OFF shaders, raycast 3D Ditto face |
 | `src/Overlay.cs` | Click-through layered desktop windows, Raw Input, DWM frame loop, `Ctrl+Alt+M` |
 | `src/MainWindow.xaml` / `.cs` | WPF settings UI, character/Ditto picker, Shading switch & credits |
+| `src/Look.cs`, `src/LookPage.cs` | Looks: which costume, hair and face parts a buddy wears, and the Customise tab |
 | `src/Program.cs`, `src/Settings.cs` | Single-instance launcher, tray menu, `PUBLIC_RELEASE` config & INI persistence |
 | `src/Toys.cs`, `src/Voice.cs`, `src/Fx.cs`, `src/Pointer.cs` | Toys, embedded audio playback, particle effects & red laser pointer |
 | `web/` | Zero-dependency static WebGL2 Bento showcase (deploy directly to Cloudflare Pages) |
-| `art/ciko/` | Ciko, built with plain Node and no Blender: shape (`model.mjs`), movements (`poses.mjs`). Run `node art/ciko/build.mjs` |
-| `art/iora/`, `art/kit/` | Iora, built the same way (`node art/iora/build.mjs`), and the tools the two share |
+| `art/ciko/` | Ciko, built with plain Node and no Blender: shape (`model.mjs`), movements (`poses.mjs`), and costumes, hair and face choices (`wardrobe.mjs`). Run `node art/ciko/build.mjs` |
+| `art/iora/`, `art/kit/` | Iora, built the same way (`node art/iora/build.mjs`), and the tools the two share, including the face parts (`kit/face.mjs`) and the wardrobe format (`kit/look.mjs`) |
 | `art/` | Blender `.blend` models & Python build/export scripts |
 | `assets/` | Compressed `CAT3` 3D models (`*3d.bin`), sound banks (`voice.bin`, `momonga-iyada.wav`) & Usagi • Link icon (`app.ico`) |
 | `tests/` | Automated C# tests (`Tests.cs`, `Tools.cs`, `LiveCheck.cs`) & Python model checks (`check_*.py`) |

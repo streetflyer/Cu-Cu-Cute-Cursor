@@ -100,6 +100,7 @@
       <DockPanel DockPanel.Dock="Top" Margin="0,0,28,4">
         <StackPanel Orientation="Horizontal">
           <RadioButton x:Name="TabCat" Style="{StaticResource Tab}" GroupName="tab" IsChecked="True" Tag="แมวของฉัน|My cat"/>
+          <RadioButton x:Name="TabLook" Style="{StaticResource Tab}" GroupName="tab" Tag="แต่งตัว|Customise"/>
           <RadioButton x:Name="TabHow" Style="{StaticResource Tab}" GroupName="tab" Tag="การใช้งาน|Behaviour"/>
           <RadioButton x:Name="TabPose" Style="{StaticResource Tab}" GroupName="tab" Tag="ดูท่าแมว|Poses"/>
         </StackPanel>
@@ -142,6 +143,12 @@
               </WrapPanel>
               <CheckBox x:Name="White" Style="{StaticResource Switch}" Margin="0,14,0,0" Tag="อกและถุงเท้าขาว|White bib and socks"/>
             </StackPanel>
+          </StackPanel>
+
+          <StackPanel x:Name="PageLook" Visibility="Collapsed">
+            <DockPanel Margin="0,14,10,0"><Button x:Name="LookReset" DockPanel.Dock="Right" Style="{StaticResource Plain}" Tag="คืนค่าเดิม|Reset to original"/><TextBlock x:Name="LookName" FontSize="19" FontWeight="SemiBold" VerticalAlignment="Center" MinHeight="32" Padding="0,3,0,0"/></DockPanel>
+            <TextBlock x:Name="LookNote" Style="{StaticResource Note}" Margin="0,4,0,0" Visibility="Collapsed"/>
+            <StackPanel x:Name="LookRows"/>
           </StackPanel>
 
           <StackPanel x:Name="PageHow" Visibility="Collapsed">

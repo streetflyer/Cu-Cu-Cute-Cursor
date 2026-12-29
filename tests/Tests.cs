@@ -36,7 +36,7 @@ namespace MeowCursor
         static int Main()
         {
             body = Body.FromResource();
-            Looks(); Smooth(); Cast(); Sounds(); Chasing(); Near(); Shaking(); Will(); Moods(); ToyBox(); Ball(); Prefs(); Noise();
+            Looks(); Smooth(); Cast(); Sounds(); Chasing(); Near(); Shaking(); Will(); Moods(); ToyBox(); Ball(); Prefs(); Wardrobes(); Noise();
             Console.WriteLine(passed + " passed, " + failed + " failed");
             return failed == 0 ? 0 : 1;
         }
@@ -298,6 +298,38 @@ namespace MeowCursor
                     }
                     Check(solid > 1800 && edge == 0, sid + " shading=false draws cleanly (" + solid + ", edge " + edge + ")");
                 }
+            }
+        }
+        /// <summary>Every costume, hair style and face of the Customise tab can be put on, and settings keep them.</summary>
+        static void Wardrobes()
+        {
+            var look = Look.Parse("eye=round;eye%120;hair#ffc857;nose%999;mouth%x;bad;=;brow=a b;trim#12"); Check(look.ToString() == "eye=round;eye%120;nose%150;hair#FFC857", "a look reads what makes sense: " + look);
+            Check(Look.Parse(look.ToString()).ToString() == look.ToString(), "a look survives writing and reading"); look.SetSize("eye", 100); look.SetSize("nose", 100); look.SetPick("eye", null); look.SetColour("hair", null); Check(look.Empty, "a look can go back to nothing");
+            var s = new Settings(); Check(s.CoatFor("ciko") == CharacterInfo.Find("ciko").FixedCoat, "nobody is dressed to begin with"); s.SetLook("ciko", Look.Parse("costume=cape;fur#112233")); s.SetLook("shin", Look.Parse("fur#445566"));
+            var t = Settings.Parse(s.Serialize()); Check(t.LookFor("ciko").ToString() == "costume=cape;fur#112233" && t.CoatFor("ciko").Base == 0x112233 && t.CoatFor("ciko").Look != null && t.CoatFor("shin").Base == 0x445566, "settings keep every look");
+            var u = t.Clone(); t.SetLook("ciko", null); Check(u.CoatFor("ciko").Base == 0x112233 && t.CoatFor("ciko").Look == null, "a copy of the settings keeps its own looks"); u.LookFor("ciko").SetColour("fur", 0); Check(u.CoatFor("ciko").Base == 0x112233, "a look only changes when it is put back");
+            foreach (var id in new[] { "ciko", "iora" })
+            {
+                var b = Body.FromResource(id + "3d.bin", true, id); var w = b.Wardrobe; Check(w != null, id + " has a wardrobe"); var plain = w.Dress(b, null); Check(plain.Tris.Length == b.Tris.Length, id + " is born in the first choices"); int looks = 0;
+                Check(w.Dress(b, Look.Parse("costume=nothingLikeThis;hair=neither")).Tris.Length == plain.Tris.Length, id + " ignores an unknown choice");
+                using (var studio = new Studio(b)) foreach (var slot in new[] { "costume", "hair", "eye", "brow", "lash", "nose", "mouth" })
+                {
+                    var options = w.Options(slot); Check(options.Count >= 5, id + " can choose a " + slot + " (" + options.Count + ")"); string was = null;
+                    foreach (var o in options)
+                    {
+                        var l = Look.Parse(slot + "=" + o + ";" + slot + "%150;outfit#2A9D8F;hair#FFC857"); var m = w.Dress(b, l); int max = 0; bool fine = true; foreach (int k in m.Tris) { max = Math.Max(max, k); fine &= k >= 0; } foreach (float v in m.Verts) fine &= !float.IsNaN(v) && Math.Abs(v) < 100;
+                        Check(fine && max < m.Verts.Length / Body.Vert && m.BoneOf.Length / 4 == m.Verts.Length / Body.Vert, id + " " + slot + " " + o + " is sound"); looks++;
+                        var set = new Settings(); set.SetLook(id, l); string face = "";
+                        foreach (var clip in new[] { "idle", "run", "roll", "sleep" })
+                        {
+                            var mo = new Motion(b); for (int i = 0; i < 10; i++) mo.Preview(.05, clip, b.Clips[clip].Frames / 2, .3, 0); var pic = studio.Draw(mo, set.CoatFor(id), 100, 0, 0); int solid = 0, edge = 0, sum = 0;
+                            for (int y = 0; y < pic.Height; y++) for (int x = 0; x < pic.Width; x++) { var c = pic.GetPixel(x, y); if (c.A == 255) solid++; if (c.A > 250 && (x == 0 || y == 0 || x == pic.Width - 1 || y == pic.Height - 1)) edge++; sum = unchecked(sum * 31 + c.ToArgb()); }
+                            Check(solid > 1800 && edge == 0, id + " " + slot + " " + o + " " + clip + " draws cleanly (" + solid + ", edge " + edge + ")"); if (clip == "idle") face = sum.ToString();
+                        }
+                        Check(face != was, id + " " + slot + " " + o + " looks different"); was = face;
+                    }
+                }
+                Console.WriteLine("  {0} has {1} choices", id, looks);
             }
         }
         static void Sounds()
