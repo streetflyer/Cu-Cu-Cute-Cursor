@@ -481,21 +481,15 @@ namespace MeowCursor
                 using (var b = new Bitmap(640, 640, PixelFormat.Format32bppArgb)) using (var g = Graphics.FromImage(b)) { Toys.Draw(g, t, 320, 416, 256, .1, f == 1); b.Save(Path.Combine(dir, t + (f == 1 ? "_front" : "") + ".png"), ImageFormat.Png); }
         }
         static Motion Still(Body body, string clip, double part, double angle) { var m = new Motion(body); for (int i = 0; i < 20; i++) m.Preview(.05, clip, part * (body.Clips[clip].Frames - 1), angle, 0); return m; }
-        /// <summary>Captures the Public build Settings window showing the Cat Tribute Card & fan-made credit.</summary>
+        /// <summary>Captures the Public build Settings window with its fan-made credit.</summary>
         static void PublicUiShot(string path)
         {
             var app = new System.Windows.Application();
             var s = new Settings { Thai = false, Character = Settings.DefaultCharacter, Shading = true };
             var w = new MainWindow(s, Body.LoadCast(), delegate { }, delegate { });
             w.Window.ShowActivated = false; w.Window.Show();
-            int step = 0;
-            var t = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(.7) };
-            t.Tick += delegate
-            {
-                if (step == 0) { w.ShowCatTribute(); }
-                else { w.SaveShot(path); t.Stop(); app.Shutdown(); return; }
-                step++;
-            };
+            var t = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(1.4) };
+            t.Tick += delegate { w.SaveShot(path); t.Stop(); app.Shutdown(); };
             t.Start(); app.Run();
         }
         /// <summary>Exports crisp transparent character thumbnails + Usagi • Link icon PNG for the single-page website.</summary>

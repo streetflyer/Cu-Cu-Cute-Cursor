@@ -112,8 +112,8 @@ namespace MeowCursor
             proc = Proc;
             var c = new WNDCLASSEX { cbSize = Marshal.SizeOf(typeof(WNDCLASSEX)), lpfnWndProc = Marshal.GetFunctionPointerForDelegate(proc), hInstance = Native.GetModuleHandle(null), lpszClassName = "MeowCursorCat" };
             Native.RegisterClassEx(ref c);
-            var hwnd = cat.Hwnd = Native.CreateWindowEx(WS_EX, "MeowCursorCat", "The Thing Cursor", unchecked((int)0x80000000), 0, 0, 1, 1, IntPtr.Zero, IntPtr.Zero, c.hInstance, IntPtr.Zero);
-            toy.Hwnd = Native.CreateWindowEx(WS_EX, "MeowCursorCat", "The Thing Cursor toy", unchecked((int)0x80000000), 0, 0, 1, 1, IntPtr.Zero, IntPtr.Zero, c.hInstance, IntPtr.Zero);
+            var hwnd = cat.Hwnd = Native.CreateWindowEx(WS_EX, "MeowCursorCat", "Cu-Cu-Cute-Cursor", unchecked((int)0x80000000), 0, 0, 1, 1, IntPtr.Zero, IntPtr.Zero, c.hInstance, IntPtr.Zero);
+            toy.Hwnd = Native.CreateWindowEx(WS_EX, "MeowCursorCat", "Cu-Cu-Cute-Cursor toy", unchecked((int)0x80000000), 0, 0, 1, 1, IntPtr.Zero, IntPtr.Zero, c.hInstance, IntPtr.Zero);
             if (hwnd == IntPtr.Zero || toy.Hwnd == IntPtr.Zero) throw new System.ComponentModel.Win32Exception();
             // raw input only listens; unlike a mouse hook it can never slow the real mouse down
             var d = new[] { new RAWINPUTDEVICE { UsagePage = 1, Usage = 2, Flags = 0x100, Target = hwnd } };

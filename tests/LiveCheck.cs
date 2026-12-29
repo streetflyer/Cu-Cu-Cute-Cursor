@@ -47,8 +47,8 @@ namespace MeowCursor
             return n;
         }
         static bool Over(Point p) { return GetAncestor(WindowFromPoint(new POINT(p.X, p.Y)), 2) == pad.Handle; }
-        static Process Launch(bool laser) { var s = new Settings { Toys = false, Sound = false, Laser = laser, HideFullscreen = false }; s.Save(Settings.DefaultPath); return Process.Start(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "TheThingCursor.exe"), "--tray"); }
-        static RECT Cat() { RECT r; Native.GetWindowRect(FindWindow("MeowCursorCat", "The Thing Cursor"), out r); return r; }
+        static Process Launch(bool laser) { var s = new Settings { Toys = false, Sound = false, Laser = laser, HideFullscreen = false }; s.Save(Settings.DefaultPath); return Process.Start(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Cu-Cu-Cute-Cursor.exe"), "--tray"); }
+        static RECT Cat() { RECT r; Native.GetWindowRect(FindWindow("MeowCursorCat", "Cu-Cu-Cute-Cursor"), out r); return r; }
 
         static int CharacterDesktop(string output, bool slash, bool shin)
         {
@@ -118,9 +118,9 @@ namespace MeowCursor
             if (a[0] == "green" || a[0] == "shin") return CharacterDesktop(a[1],a.Length>2 && a[2]=="slash",a[0]=="shin");
             if (a[0] == "windows") return Windows();
             dir = a[0]; Directory.CreateDirectory(dir); string keep = File.Exists(Settings.DefaultPath) ? File.ReadAllText(Settings.DefaultPath) : null; var home = Forms.Cursor.Position; Process app = null;
-            if (Process.GetProcessesByName("TheThingCursor").Length > 0) { Console.WriteLine("Close The Thing Cursor first."); return 2; }
+            if (Process.GetProcessesByName("Cu-Cu-Cute-Cursor").Length > 0) { Console.WriteLine("Close Cu-Cu-Cute-Cursor first."); return 2; }
             var scr = Forms.Screen.PrimaryScreen.WorkingArea; area = new Rectangle(scr.X + scr.Width / 2 - 450, scr.Y + scr.Height / 2 - 260, 900, 520);
-            pad = new Forms.Form { Text = "The Thing Cursor test pad", FormBorderStyle = Forms.FormBorderStyle.None, StartPosition = Forms.FormStartPosition.Manual, Bounds = area, TopMost = true, BackColor = Color.FromArgb(217, 226, 220), ShowInTaskbar = false };
+            pad = new Forms.Form { Text = "Cu-Cu-Cute-Cursor test pad", FormBorderStyle = Forms.FormBorderStyle.None, StartPosition = Forms.FormStartPosition.Manual, Bounds = area, TopMost = true, BackColor = Color.FromArgb(217, 226, 220), ShowInTaskbar = false };
             pad.MouseDown += delegate { clicks++; }; pad.MouseWheel += delegate { wheels++; };
             try
             {

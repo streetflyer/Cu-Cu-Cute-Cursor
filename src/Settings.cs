@@ -35,7 +35,7 @@ namespace MeowCursor
         };
     }
 
-    /// <summary>Selectable character metadata (Cat + Chiikawa, Hachiware, Usagi).</summary>
+    /// <summary>Selectable character metadata.</summary>
     sealed class CharacterInfo
     {
         public readonly string Id, Th, En, Resource, RunTh, RunEn;
@@ -45,12 +45,12 @@ namespace MeowCursor
         public CharacterInfo(string id, string th, string en, string res, bool inkRim, Coat fixedCoat, string runTh, string runEn)
         { Id = id; Th = th; En = en; Resource = res; InkRim = inkRim; FixedCoat = fixedCoat; RunTh = runTh; RunEn = runEn; }
 
-        public bool Playable { get { return !(Settings.IsPublic && Id == "cat"); } }
-
         public static readonly CharacterInfo[] All =
         {
+#if !PUBLIC_RELEASE
             new CharacterInfo("cat", "แมว", "Cat", "cat3d.bin", false, null,
                 "วิ่งสี่ขาสุดพริ้ว เลือกสีและลายขนได้เอง", "Agile cat run with 10 coats and custom colour mixer"),
+#endif
             new CharacterInfo("chiikawa", "ชิอิคาวะ", "Chiikawa", "chiikawa3d.bin", true,
                 new Coat("chiikawa", "ชิอิคาวะ", "Chiikawa", Pattern.Solid, 0xFFFDF9, 0xFFFDF9, 0x372218, 0x372218, false),
                 "วิ่งเตาะแตะขี้กลัว ยกแขนโบกข้างแก้มพร้อมสีหน้าร้องไห้/ตกใจ",
@@ -109,13 +109,8 @@ namespace MeowCursor
         public static CharacterInfo Find(string id)
         {
             for (int i = 0; i < All.Length; i++) if (All[i].Id == id) return All[i];
-            return FindPlayable(Settings.DefaultCharacter);
-        }
-        public static CharacterInfo FindPlayable(string id)
-        {
-            for (int i = 0; i < All.Length; i++) if (All[i].Id == id && All[i].Playable) return All[i];
-            for (int i = 0; i < All.Length; i++) if (All[i].Id == Settings.DefaultCharacter && All[i].Playable) return All[i];
-            return All[1];
+            for (int i = 0; i < All.Length; i++) if (All[i].Id == Settings.DefaultCharacter) return All[i];
+            return All[0];
         }
     }
 
@@ -130,7 +125,6 @@ namespace MeowCursor
 #endif
         public const string OriginalUrl = "https://www.catcursor.space/";
         public const string AuthorXUrl = "https://x.com/0xbobaa";
-        public const string CoffeeUrl = "https://ko-fi.com/boba5000";
 
         public bool DarkLink;
         static readonly Coat Shadow = new Coat("darkLink","ดาร์กลิงก์","Dark Link",Pattern.Calico,0x4B5458,0x41494D,0x121418,0xFF243B,false);
@@ -149,7 +143,7 @@ namespace MeowCursor
         public string L(string th, string en) { return Thai ? th : en; }
 
         public static string DefaultPath
-        { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "TheThingCursor", "settings.ini"); } }
+        { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Cu-Cu-Cute-Cursor", "settings.ini"); } }
 
         public string Serialize()
         {
@@ -177,7 +171,7 @@ namespace MeowCursor
             string v; int n; Pattern p;
             if (d.TryGetValue("size", out v) && int.TryParse(v, out n)) s.Size = Math.Max(MinSize, Math.Min(MaxSize, n));
             if (d.TryGetValue("volume", out v) && int.TryParse(v, out n)) s.Volume = Math.Max(0, Math.Min(100, n));
-            if (d.TryGetValue("character", out v)) s.Character = CharacterInfo.FindPlayable(v).Id;
+            if (d.TryGetValue("character", out v)) s.Character = CharacterInfo.Find(v).Id;
             if (d.TryGetValue("dittoForms", out v))
             {
                 s.DittoForms.Clear();
@@ -205,11 +199,11 @@ namespace MeowCursor
             try
             {
                 if (File.Exists(path)) return Parse(File.ReadAllText(path));
-                // Seamless migration if upgrading from earlier MeowCursor / MeowCursorGreen settings
+                // Seamless migration if upgrading from the earlier names of the app
                 if (path == DefaultPath)
                 {
                     var appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
-                    foreach (var old in new[] { "MeowCursorGreen", "MeowCursor" })
+                    foreach (var old in new[] { "TheThingCursor", "MeowCursorGreen", "MeowCursor" })
                     {
                         var p = Path.Combine(appData, old, "settings.ini");
                         if (File.Exists(p)) return Parse(File.ReadAllText(p));

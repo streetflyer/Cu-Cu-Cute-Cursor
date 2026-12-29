@@ -1,6 +1,6 @@
-# Builds dist\TheThingCursor.exe with the C# compiler that ships inside Windows. Nothing to install.
+# Builds dist\Cu-Cu-Cute-Cursor.exe with the C# compiler that ships inside Windows. Nothing to install.
 #   .\build.ps1          the full private app (all 13 characters)
-#   .\build.ps1 -Public  the public fan-made build (no Cat asset; redirects Cat clicks to catcursor.space) -> dist\public\TheThingCursor.exe
+#   .\build.ps1 -Public  the public fan-made build (no Cat) -> dist\public\Cu-Cu-Cute-Cursor.exe
 #   .\build.ps1 -Test    also builds and runs the tests
 #   .\build.ps1 -Tools   also builds Tools.exe and LiveCheck.exe
 param([switch]$Test, [switch]$Tools, [switch]$Public, [string]$Out)
@@ -31,8 +31,8 @@ $src = (Get-ChildItem "$root\src\*.cs").FullName
 
 function Invoke-Csc([string[]]$more) { & $csc ($common + $more); if ($LASTEXITCODE -ne 0) { throw "csc failed ($LASTEXITCODE)" } }
 
-Invoke-Csc (@('/target:winexe', '/main:MeowCursor.Program', "/win32icon:$root\assets\app.ico", "/win32manifest:$root\src\app.manifest", "/out:$dist\TheThingCursor.exe") + $src)
-Write-Host "$dist\TheThingCursor.exe  $([math]::Round((Get-Item "$dist\TheThingCursor.exe").Length / 1MB, 1)) MB$(if ($isPublic) { '  [NO CAT]' })"
+Invoke-Csc (@('/target:winexe', '/main:MeowCursor.Program', "/win32icon:$root\assets\app.ico", "/win32manifest:$root\src\app.manifest", "/out:$dist\Cu-Cu-Cute-Cursor.exe") + $src)
+Write-Host "$dist\Cu-Cu-Cute-Cursor.exe  $([math]::Round((Get-Item "$dist\Cu-Cu-Cute-Cursor.exe").Length / 1MB, 1)) MB$(if ($isPublic) { '  [NO CAT]' })"
 if ($Tools) {
     Invoke-Csc (@('/target:exe', '/main:MeowCursor.Tools', "/win32manifest:$root\src\app.manifest", "/out:$dist\Tools.exe") + $src + "$root\tests\Tools.cs")
     Invoke-Csc (@('/target:exe', '/define:LIVECHECK', '/main:MeowCursor.LiveCheck', "/win32manifest:$root\src\app.manifest", "/out:$dist\LiveCheck.exe") + $src + "$root\tests\LiveCheck.cs") }

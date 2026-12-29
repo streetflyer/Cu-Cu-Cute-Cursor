@@ -80,12 +80,13 @@ namespace MeowCursor
                 {
                     Check(typeof(Tests).Assembly.GetManifestResourceStream("cat3d.bin") == null, "public build omits cat3d.bin resource");
                     Check(!cast.ContainsKey("cat"), "public cast never contains cat");
+                    Check(Array.FindIndex(CharacterInfo.All, c => c.Id == "cat") < 0, "the character picker has no cat");
                     Check(Settings.DefaultCharacter == "usagiGreen", "public default character is usagiGreen");
                     Check(Array.IndexOf(CharacterInfo.DittoTargets, "cat") < 0, "public ditto cannot transform into cat");
                 }
                 foreach (var info in CharacterInfo.All)
                 {
-                    if (!info.Playable || info.Id == Settings.DefaultCharacter) continue;
+                    if (info.Id == Settings.DefaultCharacter) continue;
                     var cb = cast[info.Id];
                     foreach (var n in req) Check(cb.Clips.ContainsKey(n), info.Id + " has " + n);
                     foreach (var a in cb.Clips.Values) for (int d = 0; d < 8; d++)
@@ -381,7 +382,7 @@ namespace MeowCursor
             Check(b.Serialize() == s.Serialize() && !b.Shading && b.Character == "ditto" && b.DittoForms.Count == 4 && b.DittoForms.Contains("pikachu") && b.DittoForms.Contains("shin") && !b.DittoForms.Contains("nyaoha"), "settings + shading + dittoForms survive a round trip");
             Check(Settings.Parse("follow=False\nsize=90").Shading && Settings.Parse("follow=False\nsize=90").Size == 90 && Settings.Parse("follow=False\nsize=90").Character == Settings.DefaultCharacter && Settings.Parse("follow=False\nsize=90").DittoForms.Count == CharacterInfo.DittoTargets.Length, "version 1/2 settings still load with shading on and all ditto forms enabled");
             Check(Settings.Parse("character=bogus").Character == Settings.DefaultCharacter, "bad character is tamed");
-            if (Settings.IsPublic) Check(Settings.Parse("character=cat").Character == "usagiGreen", "public build redirects cat setting to usagiGreen");
+            if (Settings.IsPublic) Check(Settings.Parse("character=cat").Character == "usagiGreen", "a saved cat falls back to the default character");
             Check(Settings.Parse("dittoForms=bogus,rowlet").DittoForms.Count == 1, "bad dittoForms are tamed"); Check(Settings.Parse("volume=900").Volume == 100, "bad volume is tamed"); Check(Settings.Parse("size=99999\nbase=zzz\n=\ngarbage\npattern=77").Size == Settings.MaxSize, "bad settings are tamed");
             foreach (var c in Coat.Presets) { double h, sv, v; MainWindow.ToHsv(c.Base, out h, out sv, out v); Check(h >= 0 && h < 1 && sv <= 1 && v <= 1, "hsv " + c.Id); }
         }

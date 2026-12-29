@@ -111,11 +111,8 @@ namespace MeowCursor
                 F<RadioButton>("TabPose").Tag = "ดูท่าทาง|Poses";
                 F<CheckBox>("Enabled").Tag = "ให้ตัวละครออกมาบนหน้าจอ (Ctrl+Alt+M)|Show companion on screen (Ctrl+Alt+M)";
             }
-            F<Button>("VisitCatCursor").Click += delegate { Program.OpenUrl(Settings.OriginalUrl); };
-            F<Button>("CloseTribute").Click += delegate { F<Border>("CatTributeCard").Visibility = Visibility.Collapsed; };
             F<Button>("CreditOriginal").Click += delegate { Program.OpenUrl(Settings.OriginalUrl); };
             F<Button>("CreditAuthor").Click += delegate { Program.OpenUrl(Settings.AuthorXUrl); };
-            F<Button>("Coffee").Click += delegate { Program.OpenUrl(Settings.CoffeeUrl); };
 
             foreach (var n in new[] { "TabCat", "TabHow", "TabPose" }) F<RadioButton>(n).Checked += delegate { ShowTab(); };
             for (int i = 0; i < 4; i++) { var p = (Pattern)i; F<RadioButton>("Pat" + i).Checked += delegate { if (!loading) { s.Coat.Pattern = p; Custom(); } }; }
@@ -130,7 +127,6 @@ namespace MeowCursor
             F<Slider>("Volume").ValueChanged += delegate(object o, RoutedPropertyChangedEventArgs<double> e) { if (loading) return; s.Volume = (int)e.NewValue; Changed(); };
             Bind("PtrLaser", delegate(bool v) { s.Laser = v; });
             F<Slider>("Size").ValueChanged += delegate(object o, RoutedPropertyChangedEventArgs<double> e) { if (loading) return; s.Size = (int)e.NewValue; Changed(); };
-            F<Button>("Lang").Click += delegate { s.Thai = !s.Thai; Changed(); };
 
             F<Button>("Play").Click += delegate { playing = !playing; Texts(); };
             F<Button>("Prev").Click += delegate { StepFrame(-1); }; F<Button>("Next").Click += delegate { StepFrame(1); };
@@ -193,14 +189,14 @@ namespace MeowCursor
         void Texts()
         {
             Translate(Window);
-            F<Button>("Lang").Content = s.Thai ? "English" : "ไทย"; F<Button>("Play").Content = playing ? s.L("หยุด", "Pause") : s.L("เล่น", "Play");
-            F<TextBlock>("Status").Text = !s.Enabled ? s.L("ตอนนี้แมวพักอยู่", "The cat is taking a break") : s.L("อยู่บนหน้าจอ ทำอะไรก็ได้ตามใจ", "Out on your screen, doing as she likes");
+            F<Button>("Play").Content = playing ? s.L("หยุด", "Pause") : s.L("เล่น", "Play");
+            F<TextBlock>("Status").Text = !s.Enabled ? s.L("ตอนนี้ตัวละครพักอยู่", "Your companion is taking a break") : s.L("อยู่บนหน้าจอ ทำอะไรก็ได้ตามใจ", "Out on your screen, doing as she likes");
             foreach (var p in PoseList) { poseButtons[p[0]].Content = s.L(p[1], p[2]); if (p[0] == anim) F<TextBlock>("PoseHint").Text = s.L(p[3], p[4]); }
             for (int i = 0; i < ToyList.Length; i++) ((TextBlock)((StackPanel)toyButtons[i].Content).Children[1]).Text = s.L(ToyList[i][1], ToyList[i][2]);
             for (int i = 0; i < chars.Count; i++)
             {
                 var ci3 = CharacterInfo.All[i];
-                string n = !ci3.Playable ? "Cat (Original ↗)" : s.L(ci3.Th, ci3.En);
+                string n = s.L(ci3.Th, ci3.En);
                 ((TextBlock)((StackPanel)chars[i].Content).Children[1]).Text = n;
                 System.Windows.Automation.AutomationProperties.SetName(chars[i], n);
             }
@@ -233,89 +229,29 @@ namespace MeowCursor
             {
                 var info = ch;
                 var img = new Image { Height = 76, HorizontalAlignment = HorizontalAlignment.Center };
-                if (!info.Playable)
+                var b3 = PickBody(info.Id); var pose = new Motion(b3);
+                string clip = info.Id == "cat" ? "sit_loop" : "idle";
+                double ang = info.Id == "cat" ? -Math.PI / 4 : 0;
+                for (int i = 0; i < 40; i++) pose.Preview(.05, clip, 0, ang, 0);
+                var coat = info.FixedCoat ?? Coat.Presets[1];
+                using (var crop = new Gdi.Bitmap(180, 214, Gdi.Imaging.PixelFormat.Format32bppPArgb))
                 {
-                    // Stylized tribute icon (no cat3d.bin asset bundled in public build)
-                    using (var crop = DrawOriginalCatBadge()) img.Source = ToSource(crop);
-                }
-                else
-                {
-                    var b3 = PickBody(info.Id); var pose = new Motion(b3);
-                    string clip = info.Id == "cat" ? "sit_loop" : "idle";
-                    double ang = info.Id == "cat" ? -Math.PI / 4 : 0;
-                    for (int i = 0; i < 40; i++) pose.Preview(.05, clip, 0, ang, 0);
-                    var coat = info.FixedCoat ?? Coat.Presets[1];
-                    using (var crop = new Gdi.Bitmap(180, 214, Gdi.Imaging.PixelFormat.Format32bppPArgb))
+                    using (var g = Gdi.Graphics.FromImage(crop))
                     {
-                        using (var g = Gdi.Graphics.FromImage(crop))
-                        {
-                            float u = info.Id == "cat" || info.Id == "nyaoha" ? 136 : info.Id=="pikachu" ? 126 : info.Id=="momonga" ? 115 : info.Id=="shin" || info.Id=="ciko" ? 122 : info.Id=="iora" ? 116 : info.Id.StartsWith("usagi") ? 132 : info.Id == "rowlet" ? 152 : 148;
-                            int yOff = info.Id == "cat" || info.Id == "nyaoha" ? 178 : info.Id=="shin" || info.Id=="ciko" || info.Id=="iora" ? 181 : info.Id.StartsWith("usagi") ? 176 : 166;
-                            var pic = studio.Draw(pose, coat, u, 0, 0);
-                            g.DrawImageUnscaled(pic, 90 - studio.AX, yOff - studio.AY);
-                        }
-                        img.Source = ToSource(crop);
+                        float u = info.Id == "cat" || info.Id == "nyaoha" ? 136 : info.Id=="pikachu" ? 126 : info.Id=="momonga" ? 115 : info.Id=="shin" || info.Id=="ciko" ? 122 : info.Id=="iora" ? 116 : info.Id.StartsWith("usagi") ? 132 : info.Id == "rowlet" ? 152 : 148;
+                        int yOff = info.Id == "cat" || info.Id == "nyaoha" ? 178 : info.Id=="shin" || info.Id=="ciko" || info.Id=="iora" ? 181 : info.Id.StartsWith("usagi") ? 176 : 166;
+                        var pic = studio.Draw(pose, coat, u, 0, 0);
+                        g.DrawImageUnscaled(pic, 90 - studio.AX, yOff - studio.AY);
                     }
+                    img.Source = ToSource(crop);
                 }
                 RenderOptions.SetBitmapScalingMode(img, BitmapScalingMode.HighQuality);
                 var sp = new StackPanel(); sp.Children.Add(img); sp.Children.Add(new TextBlock { HorizontalAlignment = HorizontalAlignment.Center, FontSize = 13, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 4, 0, 0), TextTrimming = TextTrimming.CharacterEllipsis });
                 var b = new RadioButton { Style = (Style)Window.FindResource("Card"), GroupName = "character", Content = sp, Padding = new Thickness(4, 8, 4, 8), Margin = new Thickness(0, 0, 8, 8), HorizontalContentAlignment = HorizontalAlignment.Center };
-                if (!info.Playable)
-                {
-                    b.Click += delegate
-                    {
-                        F<Border>("CatTributeCard").Visibility = Visibility.Visible;
-                        F<Border>("CatTributeCard").BringIntoView();
-                        Sync(); // keep active character selected; Cat can never be activated in public build
-                    };
-                }
-                else
-                {
-                    b.Click += delegate
-                    {
-                        F<Border>("CatTributeCard").Visibility = Visibility.Collapsed;
-                        s.Character = info.Id; Changed();
-                    };
-                }
+                b.Click += delegate { s.Character = info.Id; Changed(); };
                 F<UniformGrid>("Chars").Children.Add(b); chars.Add(b);
             }
         }
-        static Gdi.Bitmap DrawOriginalCatBadge()
-        {
-            var bmp = new Gdi.Bitmap(180, 214, Gdi.Imaging.PixelFormat.Format32bppPArgb);
-            using (var g = Gdi.Graphics.FromImage(bmp))
-            {
-                g.SmoothingMode = Gdi.Drawing2D.SmoothingMode.AntiAlias;
-                // Warm amber oval mat (homage to catcursor.space)
-                using (var mat = new Gdi.SolidBrush(Gdi.Color.FromArgb(233, 181, 58)))
-                    g.FillEllipse(mat, 22, 140, 136, 46);
-                // Tail curl (white outer sticker rim first, then black ink)
-                var tailPts = new[] { new Gdi.PointF(118, 154), new Gdi.PointF(142, 150), new Gdi.PointF(152, 132) };
-                using (var tRim = new Gdi.Pen(Gdi.Color.White, 22f) { StartCap = Gdi.Drawing2D.LineCap.Round, EndCap = Gdi.Drawing2D.LineCap.Round })
-                    g.DrawCurve(tRim, tailPts);
-                // White die-cut sticker outline around all body shapes first, then solid black fill so no white seam cuts across chest
-                using (var rim = new Gdi.Pen(Gdi.Color.White, 14f) { LineJoin = Gdi.Drawing2D.LineJoin.Round })
-                using (var ink = new Gdi.SolidBrush(Gdi.Color.FromArgb(14, 14, 14)))
-                {
-                    var earL = new[] { new Gdi.PointF(54, 96), new Gdi.PointF(46, 52), new Gdi.PointF(78, 72) };
-                    var earR = new[] { new Gdi.PointF(126, 96), new Gdi.PointF(134, 52), new Gdi.PointF(102, 72) };
-                    g.DrawPolygon(rim, earL); g.DrawPolygon(rim, earR);
-                    g.DrawEllipse(rim, 48, 68, 84, 72); g.DrawEllipse(rim, 54, 108, 72, 62);
-                    using (var tInk = new Gdi.Pen(Gdi.Color.FromArgb(14, 14, 14), 10f) { StartCap = Gdi.Drawing2D.LineCap.Round, EndCap = Gdi.Drawing2D.LineCap.Round })
-                        g.DrawCurve(tInk, tailPts);
-                    g.FillPolygon(ink, earL); g.FillPolygon(ink, earR);
-                    g.FillEllipse(ink, 48, 68, 84, 72); g.FillEllipse(ink, 54, 108, 72, 62);
-                }
-                // Signature golden ring eyes
-                using (var eye = new Gdi.Pen(Gdi.Color.FromArgb(233, 181, 58), 4.2f))
-                {
-                    g.DrawEllipse(eye, 66, 94, 16, 16);
-                    g.DrawEllipse(eye, 98, 94, 16, 16);
-                }
-            }
-            return bmp;
-        }
-        public void ShowCatTribute() { F<Border>("CatTributeCard").Visibility = Visibility.Visible; F<Border>("CatTributeCard").BringIntoView(); }
         void BuildDittoChecks(Action<string> ask)
         {
             var grid = F<UniformGrid>("DittoChecks");

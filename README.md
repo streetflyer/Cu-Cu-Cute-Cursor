@@ -1,4 +1,4 @@
-# The Thing Cursor
+# Cu-Cu-Cute-Cursor
 
 A fan-made 3D sticker desktop buddy app for **Windows 10 & 11** + a real-time **WebGL2** interactive web playground.
 
@@ -25,8 +25,6 @@ A fan-made 3D sticker desktop buddy app for **Windows 10 & 11** + a real-time **
 | **Iora** | Girl in a pearly bunny raincoat: giggles, sneaks up and says boo, has bright ideas, huddles by your cursor after dark & flees strong smells |
 | **Ditto (Metamon)** | Pokopia jelly that transforms into any checked buddy while keeping Ditto's `• ‿ •` face |
 
-> **Looking for the classic Cat?** The original Cat is intentionally excluded from this repository and build. Clicking the **Cat (Original ↗)** tile redirects to [catcursor.space](https://www.catcursor.space/) so you can support **Bitan Paul** ([@bitan_builds](https://x.com/bitan_builds)).
-
 ---
 
 ## Key Features
@@ -36,7 +34,7 @@ A fan-made 3D sticker desktop buddy app for **Windows 10 & 11** + a real-time **
 - **Reliable `Ctrl+Alt+M` Hotkey:** Instant hide/summon toggle with automatic zero-hook fallback when other apps (such as NVIDIA Overlay or Discord) claim the global shortcut.
 - **Interactive Toys & Voices:** Yarn ball (pick up & throw), wind-up mouse, butterfly, cardboard box, and cushion; auto-mutes and hides during full-screen games/video.
 - **100% Offline & Private:** Zero telemetry, zero network requests, never records keystrokes.
-- **Settings Migration:** Stored in `%APPDATA%\TheThingCursor\settings.ini` (auto-migrates from earlier `MeowCursor` / `MeowCursorGreen` folders).
+- **Settings Migration:** Stored in `%APPDATA%\Cu-Cu-Cute-Cursor\settings.ini` (auto-migrates from earlier `TheThingCursor` / `MeowCursor` / `MeowCursorGreen` folders).
 
 ---
 
@@ -45,7 +43,7 @@ A fan-made 3D sticker desktop buddy app for **Windows 10 & 11** + a real-time **
 Pure C# 5 on **.NET Framework 4.8** — compiles directly with Windows' built-in `csc.exe` (zero SDKs or NuGet packages required):
 
 ```powershell
-# Build TheThingCursor.exe (12 buddies, Cat excluded -> Cat tile links to catcursor.space)
+# Build dist\Cu-Cu-Cute-Cursor.exe (12 buddies)
 .\build.ps1
 
 # Run automated test suite (behaviour, 100 Hz smoothness, all 12 buddies, Ditto transforms, Shading)
@@ -65,7 +63,7 @@ Pure C# 5 on **.NET Framework 4.8** — compiles directly with Windows' built-in
 | `src/Motion.cs` | Continuous pose blending, stride matching, spring head/tail physics |
 | `src/Live.cs` | OpenGL 3.3 sticker renderer, `Shading` ON/OFF shaders, raycast 3D Ditto face |
 | `src/Overlay.cs` | Click-through layered desktop windows, Raw Input, DWM frame loop, `Ctrl+Alt+M` |
-| `src/MainWindow.xaml` / `.cs` | WPF settings UI, character/Ditto picker, Shading switch, Ko-fi & Cat Cursor tribute |
+| `src/MainWindow.xaml` / `.cs` | WPF settings UI, character/Ditto picker, Shading switch & credits |
 | `src/Program.cs`, `src/Settings.cs` | Single-instance launcher, tray menu, `PUBLIC_RELEASE` config & INI persistence |
 | `src/Toys.cs`, `src/Voice.cs`, `src/Fx.cs`, `src/Pointer.cs` | Toys, embedded audio playback, particle effects & red laser pointer |
 | `web/` | Zero-dependency static WebGL2 Bento showcase (deploy directly to Cloudflare Pages) |
