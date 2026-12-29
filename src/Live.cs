@@ -18,6 +18,7 @@ namespace MeowCursor
         public readonly string[] Bones; public readonly float[] Inverse, Verts; public readonly byte[] BoneOf; public readonly int[] Tris;
         public readonly Dictionary<string, Clip> Clips = new Dictionary<string, Clip>();
         readonly Dictionary<string, int[]> sets = new Dictionary<string, int[]>();
+        public readonly Wardrobe Wardrobe;                               // null when there is nothing to choose
         public int PoseSize { get { return Bones.Length * 10; } }
 
         public Body(Stream packed, bool inkRim = false, string id = "cat")
@@ -31,6 +32,7 @@ namespace MeowCursor
                 for (int b = 0; b < nb; b++) { Bones[b] = Name(r); Buffer.BlockCopy(r.ReadBytes(48), 0, Inverse, b * 48, 48); }
                 Verts = Floats(r, nv * Vert); BoneOf = r.ReadBytes(nv * 4); Tris = new int[nt]; Buffer.BlockCopy(r.ReadBytes(nt * 4), 0, Tris, 0, nt * 4);
                 for (int n = r.ReadInt32(); n > 0; n--) { var c = new Clip { Name = Name(r), Count = r.ReadInt32(), Loop = r.ReadByte() != 0, Seconds = r.ReadSingle(), Frames = r.ReadUInt16(), Fps = r.ReadByte() }; c.Data = Floats(r, c.Count * nb * 10); Clips[c.Name] = c; }
+                Wardrobe = Wardrobe.Read(r, nv);
             }
             Head = Array.IndexOf(Bones, "head"); Set("head", "head", "ear.", "eyes", "pupils", "mouth"); Set("neck", "neck", "head", "ear.", "eyes", "pupils", "mouth");
             for (int i = 1; i <= 6; i++)
@@ -46,6 +48,13 @@ namespace MeowCursor
             var cast = new Dictionary<string, Body>();
             foreach (var c in CharacterInfo.All) cast[c.Id] = FromResource(c.Resource, c.InkRim, c.Id);
             return cast;
+        }
+        /// <summary>The colours of the coat that this body really shows: fur, patch and pale.</summary>
+        public Dictionary<string, int> Colours(Coat c)
+        {
+            bool fur = false, patch = false, pale = false;
+            for (int o = 0; o < Verts.Length; o += Vert) if (Verts[o + 8] == 0 || Verts[o + 8] == 47) { fur = true; patch |= Verts[o + 4] > 0; pale |= Verts[o + 5] > 0; }
+            var d = new Dictionary<string, int>(); if (fur) d["fur"] = c.Base; if (patch && c.Pattern == Pattern.Calico) d["patch"] = c.Mark; if (pale && c.Pattern == Pattern.Calico) d["pale"] = c.Mark2; return d;
         }
         static string Name(BinaryReader r) { return Encoding.ASCII.GetString(r.ReadBytes(r.ReadByte())); }
         static float[] Floats(BinaryReader r, int n) { var f = new float[n]; Buffer.BlockCopy(r.ReadBytes(n * 4), 0, f, 0, n * 4); return f; }
@@ -145,7 +154,8 @@ namespace MeowCursor
             foreach (var s in new[] { new { K = 0x8B31, T = vs }, new { K = 0x8B30, T = fs } }) { int h = CreateShader(s.K); Source(h, 1, new[] { "#version 330\n" + s.T }, null); Compile(h); ShaderIv(h, 0x8B81, out ok); if (ok == 0) { ShaderLog(h, 4000, out len, log); throw new NotSupportedException("shader: " + log); } Attach(p, h); }
             Link(p); ProgramIv(p, 0x8B82, out ok); if (ok == 0) { ProgramLog(p, 4000, out len, log); throw new NotSupportedException("link: " + log); } return p;
         }
-        public static void Buffer(int kind, Array a, int bytes) { int b; GenBuffers(1, out b); BindBuffer(kind, b); var h = GCHandle.Alloc(a, GCHandleType.Pinned); BufferData(kind, (IntPtr)bytes, h.AddrOfPinnedObject(), 0x88E4); h.Free(); }
+        public static int Buffer(int kind, Array a, int bytes) { int b; GenBuffers(1, out b); Fill(kind, b, a, bytes); return b; }
+        public static void Fill(int kind, int b, Array a, int bytes) { BindBuffer(kind, b); var h = GCHandle.Alloc(a, GCHandleType.Pinned); BufferData(kind, (IntPtr)bytes, h.AddrOfPinnedObject(), 0x88E4); h.Free(); }
     }
 
     /// <summary>Draws the cat from any angle in any pose, in the flat sticker look: white edge, soft crease lines, shadow on the floor.</summary>
@@ -175,7 +185,7 @@ namespace MeowCursor
             "else if(m==32)c=vec3(104.,48.,25.)/255.;" +
             "else if(m==33)c=vec3(.114,.094,.125);else if(m==34)c=vec3(.855,.12,.177);else if(m==35)c=vec3(1.,.843,.34);else if(m==36)c=vec3(.47,.122,.15);else if(m==37)c=vec3(1.,.625,.485);" +
             "else if(m==41)c=vec3(23,18,22)/255.;else if(m==42)c=vec3(220,22,59)/255.;else if(m==43)c=vec3(125,66,33)/255.;"+
-            "else if(m==44)c=vec3(255,234,73)/255.;else if(m==46)c=vec3(.51,.86,.91);"+
+            "else if(m==44)c=base;else if(m==46)c=vec3(.51,.86,.91);"+
             "else if(m==49)c=vec3(241,178,199)/255.;else if(m==50)c=vec3(243,196,200)/255.;else if(m==51)c=vec3(207,76,86)/255.;"+
             "else if(m==52)c=vec3(92,30,42)/255.;else if(m==53)c=vec3(233,132,144)/255.;else if(m==54)c=vec3(222,142,158)/255.;else if(m==55)c=vec3(.2,.17,.21);else if(m==56)c=a0.xyz;"+
             "else if(m==48)c=mix(vec3(.19,.10,.07),base,smoothstep(.42,.61,a0.x));"+
@@ -303,10 +313,20 @@ namespace MeowCursor
             uMfFlip = GL.Location(mixFast, "flip"); uMfCat = GL.Location(mixFast, "cat"); uMfFar = GL.Location(mixFast, "far");
             uMfU = GL.Location(mixFast, "u"); uMfPx = GL.Location(mixFast, "px"); uMfSs = GL.Location(mixFast, "ss"); uMfInk = GL.Location(mixFast, "inkRim"); uMfLod = GL.Location(mixFast, "lod");
             GL.GenVao(1, out empty); GL.GenVao(1, out vao); GL.BindVao(vao);
-            GL.Buffer(0x8892, b.Verts, b.Verts.Length * 4); int st = Body.Vert * 4; int[] size = { 3, 4, 2, 4 }, at = { 0, 12, 28, 36 }; for (int i = 0; i < 4; i++) { GL.EnableAttr(i); GL.AttrPointer(i, size[i], 0x1406, false, st, (IntPtr)at[i]); }
-            GL.Buffer(0x8892, b.BoneOf, b.BoneOf.Length); GL.EnableAttr(4); GL.AttrIPointer(4, 4, 0x1401, 0, IntPtr.Zero); GL.Buffer(0x8893, b.Tris, b.Tris.Length * 4); GL.BindVao(0);
+            var m = Dressed(null); triCount = m.Tris.Length; vertBuf = GL.Buffer(0x8892, m.Verts, m.Verts.Length * 4); int st = Body.Vert * 4; int[] size = { 3, 4, 2, 4 }, at = { 0, 12, 28, 36 }; for (int i = 0; i < 4; i++) { GL.EnableAttr(i); GL.AttrPointer(i, size[i], 0x1406, false, st, (IntPtr)at[i]); }
+            boneBuf = GL.Buffer(0x8892, m.BoneOf, m.BoneOf.Length); GL.EnableAttr(4); GL.AttrIPointer(4, 4, 0x1401, 0, IntPtr.Zero); triBuf = GL.Buffer(0x8893, m.Tris, m.Tris.Length * 4); GL.BindVao(0);
             BuildDittoFace(b, out dittoVao, out dittoTriCount);
             GL.GenFb(1, out fbCat); GL.GenFb(1, out fbA); GL.GenFb(1, out fbB); GL.GenRb(1, out depth);
+        }
+
+        int triCount, vertBuf, boneBuf, triBuf; string worn = "";
+        Mesh Dressed(Look look) { return body.Wardrobe == null ? new Mesh { Verts = body.Verts, BoneOf = body.BoneOf, Tris = body.Tris } : body.Wardrobe.Dress(body, look); }
+        /// <summary>Sends a changed look to the graphics card. Costs nothing while the look stays the same.</summary>
+        void Wear(Look look)
+        {
+            if (body.Wardrobe == null) return; string want = look == null ? "" : look.ToString(); if (want == worn) return; worn = want;
+            var m = Dressed(look); triCount = m.Tris.Length; GL.BindVao(vao);
+            GL.Fill(0x8892, vertBuf, m.Verts, m.Verts.Length * 4); GL.Fill(0x8892, boneBuf, m.BoneOf, m.BoneOf.Length); GL.Fill(0x8893, triBuf, m.Tris, m.Tris.Length * 4); GL.BindVao(0);
         }
 
         /// <summary>Builds a flush 3D '• ‿ •' Ditto face overlay raycast directly onto this character's rest head mesh and bound to its head bone.</summary>
@@ -452,7 +472,7 @@ namespace MeowCursor
                 for (int i = 0; i < faceBone.Length; i++) if (faceBone[i]) { int o = i * 10; dittoPose[o + 7] = 0.0001f; dittoPose[o + 8] = 0.0001f; dittoPose[o + 9] = 0.0001f; }
                 usePose = dittoPose;
             }
-            body.Skin(usePose, rows); GL.glDisable(0xBE2);
+            Wear(coat.Look); body.Skin(usePose, rows); GL.glDisable(0xBE2);
             float ca = (float)Math.Cos(angle), sa = (float)Math.Sin(angle), sx = (float)(left - ix) / unit, sy = (float)(bottom - iy) / unit;
 
             // Main character pass
@@ -462,7 +482,7 @@ namespace MeowCursor
             GL.Uniform1i(uCatPat, (int)coat.Pattern); GL.Uniform1i(uCatBib, coat.White ? 1 : 0);
             if (uCatShad >= 0) GL.Uniform1i(uCatShad, shading ? 1 : 0);
             GL.BindFb(0x8D40, fbCat); GL.glViewport(0, 0, w * ss, h * ss); GL.glEnable(0xB71); GL.ClearBufferfv(0x1800, 0, Zero4); GL.ClearBufferfv(0x1800, 1, FarClear); GL.glClear(0x100);
-            GL.BindVao(vao); GL.glDrawElements(4, body.Tris.Length, 0x1405, IntPtr.Zero);
+            GL.BindVao(vao); GL.glDrawElements(4, triCount, 0x1405, IntPtr.Zero);
             if (dittoFace && dittoVao != 0) { GL.BindVao(dittoVao); GL.glDrawElements(4, dittoTriCount, 0x1405, IntPtr.Zero); }
 
             // Shadow + separable Gaussian blur only when Shading is enabled (skipping cuts GPU load dramatically on laggy PCs!)
@@ -470,7 +490,7 @@ namespace MeowCursor
             {
                 GL.Use(shade); GL.Uniform4fv(uShBone, 96, rows); GL.Uniform2f(uShTurn, ca, sa); GL.Uniform2f(uShShift, sx, sy);
                 GL.glDisable(0xB71); GL.BindFb(0x8D40, fbA); GL.glViewport(0, 0, w, h); GL.ClearBufferfv(0x1800, 0, Zero4);
-                GL.BindVao(vao); GL.glDrawElements(4, body.Tris.Length, 0x1405, IntPtr.Zero);
+                GL.BindVao(vao); GL.glDrawElements(4, triCount, 0x1405, IntPtr.Zero);
                 GL.BindVao(empty); GL.Use(blur); GL.Uniform1f(uBlFlip, 1); float s = Math.Max(.3f, .0135f * unit);
                 for (int i = 0; i < 2; i++) { GL.BindFb(0x8D40, i == 0 ? fbB : fbA); Unit(uBlT, 0, i == 0 ? tA : tB); GL.Uniform2f(uBlD, i == 0 ? s / w : 0, i == 0 ? 0 : s / h); GL.glDrawArrays(4, 0, 3); }
             }

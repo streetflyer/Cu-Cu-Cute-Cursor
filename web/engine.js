@@ -87,6 +87,22 @@
         this.clips[name] = { name, count, loop, seconds, frames, fps, data };
       }
 
+      // The wardrobe (Ciko and Iora): choices that wait behind the movements. See art/kit/look.mjs and src/Look.cs.
+      this.look = null;
+      if (off + 4 <= u8.length && dec.decode(u8.subarray(off, off + 4)) === 'LOOK') {
+        off += 4;
+        const i32 = () => { off += 4; return dv.getInt32(off - 4, true); };
+        const text = () => { const n = u8[off++]; off += n; return dec.decode(u8.subarray(off - n, off)); };
+        const vec = () => [0, 0, 0].map(() => { off += 4; return dv.getFloat32(off - 4, true); });
+        const l = { later: new Uint32Array(i32()), zones: [], defaults: {}, parts: [] };
+        for (let i = 0; i < l.later.length; i++) l.later[i] = i32();
+        for (let n = i32(); n > 0; n--) l.zones.push({ name: text(), rgb: [u8[off++], u8[off++], u8[off++]] });
+        l.zoneOf = u8.slice(off, off + nv); off += nv;
+        for (let n = i32(); n > 0; n--) { const slot = text(); l.defaults[slot] = text(); }
+        for (let n = i32(); n > 0; n--) l.parts.push({ slot: text(), option: text(), flags: u8[off++], follow: u8[off++], twin: u8[off++] !== 0, at: vec(), eye: vec(), first: i32(), count: i32(), start: i32(), tris: i32() });
+        this.look = l;
+      }
+
       this.poseSize = nb * 10;
       this.head = this.bones.indexOf('head');
       this.sets = Object.create(null);
@@ -198,6 +214,38 @@
         }
       }
     }
+  }
+
+  /** Dresses a body. look: { pick: {slot: option}, size: {slot: 1}, colour: {zone: 0xRRGGBB} }; anything left out stays as it is. */
+  function dress(body, look) {
+    const l = body.look, pick = look.pick || {}, size = look.size || {}, colour = look.colour || {};
+    if (!l) return { verts: body.verts, tris: body.tris };
+    const verts = body.verts.slice(), all = body.tris.length;
+    const has = (slot) => l.parts.some((p) => p.slot === slot && p.option === pick[slot]);
+    const shown = l.parts.filter((p) => p.option === '*' || p.option === (has(p.slot) ? pick[p.slot] : l.defaults[p.slot]));
+    const hood = shown.some((p) => p.flags & 1), on = shown.filter((p) => !(p.flags & (hood ? 2 : 4)));
+    let fixed = all; for (const p of l.parts) if (p.start < all) fixed = Math.min(fixed, p.start);
+    const tris = [body.tris.subarray(0, fixed)];
+    for (const p of on) {
+      tris.push(p.start < all ? body.tris.subarray(p.start, p.start + p.tris) : l.later.subarray(p.start - all, p.start - all + p.tris));
+      const s = size[p.slot] || 1, e = p.follow ? size.eye || 1 : 1;
+      if (s === 1 && e === 1) continue;
+      for (let i = p.first; i < p.first + p.count; i++) for (let k = 0, o = i * VERT_STRIDE, m = p.twin && verts[o] < 0 ? -1 : 1; k < 3; k++) {
+        const at = k ? p.at[k] : p.at[k] * m, eye = k ? p.eye[k] : p.eye[k] * m, v = at + (verts[o + k] - at) * s;
+        verts[o + k] = p.follow === 1 ? eye + (v - eye) * e : p.follow === 2 ? v + (at - eye) * (e - 1) * 0.5 : v;
+      }
+    }
+    l.zones.forEach((z, n) => {
+      if (colour[z.name] === undefined) return;
+      const c = [16, 8, 0].map((b) => (colour[z.name] >> b & 255) / 255), d = z.rgb.map((v) => v / 255);
+      for (let i = 0; i < l.zoneOf.length; i++) if (l.zoneOf[i] === n) {
+        const o = i * VERT_STRIDE, own = verts[o + 8] === 56;
+        for (let k = 0; k < 3; k++) { const v = own ? verts[o + 3 + k] : d[k]; verts[o + 3 + k] = v <= d[k] ? c[k] * v / Math.max(d[k], 1e-4) : c[k] + (v - d[k]) / (1 - d[k]) * (1 - c[k]); }
+        verts[o + 6] = 0; verts[o + 7] = 0; verts[o + 8] = 56;
+      }
+    });
+    const flat = new Uint32Array(tris.reduce((n, t) => n + t.length, 0)); let at = 0; for (const t of tris) { flat.set(t, at); at += t.length; }
+    return { verts, tris: flat };
   }
 
   class CatMotion {
@@ -708,7 +756,14 @@ void main(){
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib);
       gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, tris, gl.STATIC_DRAW);
       gl.bindVertexArray(null);
-      return { vao, count: tris.length };
+      return { vao, count: tris.length, buffers: [vb, bb, ib] };
+    }
+
+    /** Shows a body in another look from now on (see dress). */
+    wear(body, look) {
+      const gl = this.gl, entry = this._getMesh(body), m = dress(body, look), old = entry.main;
+      entry.main = this._makeVao(m.verts, body.boneOf, m.tris);
+      gl.deleteVertexArray(old.vao); for (const b of old.buffers) gl.deleteBuffer(b);
     }
 
     _getMesh(body) {

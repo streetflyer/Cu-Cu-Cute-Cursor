@@ -317,7 +317,7 @@ namespace MeowCursor
         IEnumerable<int> Notice()
         {
             textRest = 1; foreach (int q in To(0, 2.4)) yield return q; if (Toy != null) Toy.Life = Math.Min(Toy.Life, .3);
-            glance = s.Text == null ? null : s.Text.Middle(X - .9 * h, Y - 1.2 * h, X + .9 * h, Y + .5 * h); 
+            glance = s.Text == null ? null : s.Text.Middle(X - .9 * h, Y - 1.2 * h, X + .9 * h, Y + .5 * h);
             if (glance != null) { int side = glance[0] < X ? -1 : 1; want = side > 0 ? 1 : 7; glance = new[] { X + side * .9 * h, Y + .3 * h }; }      // half turned to you, so that the surprise can be seen
             foreach (int q in Hold("idle", .45)) yield return q; if (s.Text == null || !OnText(X, Y)) { glance = null; yield break; }      // oh, letters... unless a closer look shows that they are gone
             foreach (int q in Once("startle", 1.35)) yield return q; glance = null;

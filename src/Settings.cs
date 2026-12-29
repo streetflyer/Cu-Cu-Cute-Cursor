@@ -14,6 +14,7 @@ namespace MeowCursor
         public Pattern Pattern;
         public int Base, Mark, Mark2, Eye;
         public bool White;
+        public Look Look;                             // shapes, sizes and colours from the Customise tab; null for none
 
         public Coat(string id, string th, string en, Pattern p, int b, int m, int m2, int eye, bool white)
         { Id = id; Th = th; En = en; Pattern = p; Base = b; Mark = m; Mark2 = m2; Eye = eye; White = white; }
@@ -138,8 +139,19 @@ namespace MeowCursor
         public const int MinSize = 48, MaxSize = 200;
         public bool IsCat { get { return Character == "cat"; } }
         public Coat ActiveCoat { get { return CoatFor(Character); } }
-        public Coat CoatFor(string id) { if (DarkLink && id=="usagiGreen") return Shadow; var info = CharacterInfo.Find(id); return info.FixedCoat ?? Coat; }
-        public Settings Clone() { var s = (Settings)MemberwiseClone(); s.Coat = Coat.Clone(); s.DittoForms = new HashSet<string>(DittoForms); return s; }
+        public Coat CoatFor(string id) { if (DarkLink && id=="usagiGreen") return Shadow; var info = CharacterInfo.Find(id); return info.FixedCoat == null ? Coat : looks.ContainsKey(id) ? Dressed(info) : info.FixedCoat; }
+
+        Dictionary<string, Look> looks = new Dictionary<string, Look>(); Dictionary<string, Coat> dressed = new Dictionary<string, Coat>();       // by character
+        /// <summary>A copy that may be changed; SetLook puts it back. Null or an empty look means as the character was made.</summary>
+        public Look LookFor(string id) { Look l; return looks.TryGetValue(id, out l) ? l.Clone() : new Look(); }
+        public void SetLook(string id, Look look) { dressed.Remove(id); if (look == null || look.Empty) looks.Remove(id); else looks[id] = look.Clone(); }
+        Coat Dressed(CharacterInfo info)
+        {
+            Coat c; if (dressed.TryGetValue(info.Id, out c)) return c;
+            var l = looks[info.Id]; c = info.FixedCoat.Clone(); c.Look = l; c.Base = l.Colour("fur") ?? c.Base; c.Mark = l.Colour("patch") ?? c.Mark; c.Mark2 = l.Colour("pale") ?? c.Mark2;
+            return dressed[info.Id] = c;
+        }
+        public Settings Clone() { var s = (Settings)MemberwiseClone(); s.looks = new Dictionary<string, Look>(looks); s.dressed = new Dictionary<string, Coat>(); s.Coat = Coat.Clone(); s.DittoForms = new HashSet<string>(DittoForms); return s; }
         public string L(string th, string en) { return Thai ? th : en; }
 
         public static string DefaultPath
@@ -149,11 +161,13 @@ namespace MeowCursor
         {
             var df = new List<string>();
             foreach (var id in CharacterInfo.DittoTargets) if (DittoForms.Contains(id)) df.Add(id);
-            return string.Join("\r\n", new[] {
+            var lines = new List<string>(new[] {
                 "darkLink=" + DarkLink, "enabled=" + Enabled, "toys=" + Toys, "sound=" + Sound, "volume=" + Volume, "laser=" + Laser, "hideFullscreen=" + HideFullscreen, "avoidText=" + AvoidText, "shading=" + Shading, "thai=" + Thai, "size=" + Size,
                 "character=" + Character, "dittoForms=" + string.Join(",", df.ToArray()),
                 "coat=" + Coat.Id, "pattern=" + Coat.Pattern, "base=" + Coat.Base.ToString("X6"), "mark=" + Coat.Mark.ToString("X6"),
                 "mark2=" + Coat.Mark2.ToString("X6"), "eye=" + Coat.Eye.ToString("X6"), "white=" + Coat.White });
+            foreach (var c in CharacterInfo.All) if (looks.ContainsKey(c.Id)) lines.Add("look." + c.Id + "=" + looks[c.Id]);
+            return string.Join("\r\n", lines.ToArray());
         }
 
         /// <summary>Unknown or broken lines are ignored, so a damaged file just falls back to defaults.</summary>
@@ -184,6 +198,7 @@ namespace MeowCursor
             }
             if (d.TryGetValue("coat", out v)) s.Coat.Id = v;
             if (d.TryGetValue("pattern", out v) && Enum.TryParse(v, out p) && Enum.IsDefined(typeof(Pattern), p)) s.Coat.Pattern = p;
+            foreach (var c in CharacterInfo.All) if (d.TryGetValue("look." + c.Id, out v)) s.SetLook(c.Id, Look.Parse(v));
             Hex(d, "base", ref s.Coat.Base); Hex(d, "mark", ref s.Coat.Mark); Hex(d, "mark2", ref s.Coat.Mark2); Hex(d, "eye", ref s.Coat.Eye);
             return s;
         }

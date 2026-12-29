@@ -31,6 +31,7 @@ export function writeBuddy({ name: who, file, bones, model: m, clips, skeleton, 
     verts.set([...m.pos[i], ...m.fields[i], m.mats[i]], i * 13);
     m.weights[i].forEach(([b, w], k) => { verts[i * 13 + 9 + k] = w; owner[i * 4 + k] = b; });
   }
+  if (m.look && m.look.zoneOf.length !== nv) throw new Error('every corner needs a zone');
   raw(Buffer.from(verts.buffer)); raw(owner); raw(Buffer.from(Int32Array.from(m.tris).buffer));
   i32(Object.keys(clips).length);
   for (const [n, [frames, loop, fps, fn]] of Object.entries(clips)) {
@@ -42,6 +43,12 @@ export function writeBuddy({ name: who, file, bones, model: m, clips, skeleton, 
     }
     if (data.some((v) => !Number.isFinite(v))) throw new Error('bad number in ' + n);
     name(n); const h = Buffer.alloc(12); h.writeInt32LE(count, 0); h[4] = loop ? 1 : 0; h.writeFloatLE(sec, 5); h.writeUInt16LE(frames, 9); h[11] = fps; raw(h); raw(Buffer.from(data.buffer));
+  }
+  if (m.look) {                                                       // the wardrobe follows the movements; readers that do not know it stop before it
+    const l = m.look; raw(Buffer.from('LOOK')); i32(l.later.length); raw(Buffer.from(Int32Array.from(l.later).buffer));
+    i32(l.zones.length); for (const z of l.zones) { name(z.name); raw(Buffer.from(z.rgb)); }
+    raw(Buffer.from(l.zoneOf)); i32(Object.keys(l.defaults).length); for (const [k, v] of Object.entries(l.defaults)) { name(k); name(v); }
+    i32(l.parts.length); for (const p of l.parts) { name(p.slot); name(p.option); raw(Buffer.from([p.flags, p.follow, p.twin ? 1 : 0])); f32([...p.at, ...p.eye]); i32(p.first, p.count, p.start, p.tris.length); }
   }
   const all = Buffer.concat(chunks), packed = deflateRawSync(all, { level: 9 });
   for (const f of ['../../assets/', '../../web/models/']) writeFileSync(fileURLToPath(new URL(f + file, import.meta.url)), packed);
