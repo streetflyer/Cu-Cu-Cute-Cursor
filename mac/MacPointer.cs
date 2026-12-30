@@ -60,7 +60,7 @@ namespace MeowCursor
         static void Put(string name, PointerStyle style, Extra extra)
         {
             int size = style == PointerStyle.Laser ? 32 : 48; double hot = style == PointerStyle.Laser ? 16 : 48 * 3 / 64.0; var images = Mac.Send(Mac.Class("NSMutableArray"), "array");
-            foreach (int k in new[] { 1, 2 }) using (var b = style == PointerStyle.Laser ? Draw(size * k, extra == Extra.Hat) : Pencil(size * k, extra)) { var i = Mac.Image(b); Mac.Send(images, "addObject:", i); Mac.CGImageRelease(i); }
+            foreach (int k in new[] { 1, 2 }) using (var b = style == PointerStyle.Laser ? Draw(size * k, extra == Extra.Hat) : Pencil(size * k, extra)) { var i = Mac.RedFirst(b); Mac.Send(images, "addObject:", i); Mac.CGImageRelease(i); }
             var n = Marshal.StringToCoTaskMemUTF8(name); int seed = 0;
             int e = register(connection(), n, 1, 1, new Size2 { W = size, H = size }, new CGPoint(hot, hot), 1, 0, images, &seed); if (e != 0) Trouble = name + ": " + e; Marshal.FreeCoTaskMem(n);
         }

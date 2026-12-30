@@ -232,6 +232,13 @@ namespace MeowCursor
             var data = CFDataCreate(IntPtr.Zero, b.Bits, b.Width * b.Height * 4); var from = CGDataProviderCreateWithCFData(data); CFRelease(data);
             var i = CGImageCreate(b.Width, b.Height, 8, 32, b.Width * 4, srgb.Value, 0x2002, from, IntPtr.Zero, true, 0); CGDataProviderRelease(from); return i;       // 0x2002: BGRA, alpha already worked in
         }
+        /// <summary>The same with red first: the pointer server takes the bytes as they come, whatever order the picture says it has.</summary>
+        public static IntPtr RedFirst(System.Drawing.Bitmap b)
+        {
+            var px = new byte[b.Width * b.Height * 4]; Marshal.Copy(b.Bits, px, 0, px.Length); for (int i = 0; i < px.Length; i += 4) { var t = px[i]; px[i] = px[i + 2]; px[i + 2] = t; }
+            IntPtr data; fixed (byte* p = px) data = CFDataCreate(IntPtr.Zero, (IntPtr)p, px.Length); var from = CGDataProviderCreateWithCFData(data); CFRelease(data);
+            var made = CGImageCreate(b.Width, b.Height, 8, 32, b.Width * 4, srgb.Value, 0x4001, from, IntPtr.Zero, true, 0); CGDataProviderRelease(from); return made;       // 0x4001: RGBA, alpha already worked in
+        }
         /// <summary>The part of the screen behind one window, a pixel per point.</summary>
         public static bool Behind(uint window, int x, int y, int w, int h, int[] px)
         {
