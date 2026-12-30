@@ -48,9 +48,9 @@ jobs:
       - run: sw_vers; uname -m; dotnet build mac -c Release -p:Checks=true -o /tmp/checks -v quiet
       - name: Desktop
         run: |
-          mkdir -p /tmp/pictures; /tmp/checks/Cu-Cu-Cute-Cursor check-desktop /tmp/pictures & P=$!
-          (sleep 200; sample $P 3 -mayDie | head -120; kill -9 $P) & K=$!
-          wait $P && E=0 || E=$?; pkill -P $K || true; exit $E
+          mkdir -p /tmp/pictures; /tmp/checks/Cu-Cu-Cute-Cursor check-desktop /tmp/pictures > /tmp/pictures/desktop.txt 2>&1 & P=$!
+          (sleep 200; sample $P 3 -mayDie | head -200 >> /tmp/pictures/desktop.txt; kill -9 $P) & K=$!
+          wait $P && E=0 || E=$?; pkill -P $K || true; cat /tmp/pictures/desktop.txt; exit $E
       - name: The pointer comes back when the app is killed
         if: always()
         run: |
@@ -59,9 +59,9 @@ jobs:
       - name: Settings window
         if: always() && !matrix.plain
         run: /tmp/checks/Cu-Cu-Cute-Cursor check-window /tmp/pictures/window
+      - if: always()
+        run: cd /tmp/pictures && zip -qr /tmp/pictures-${{ matrix.os }}.zip . && cd - && gh release upload $DRAFT /tmp/pictures-${{ matrix.os }}.zip --clobber
       - name: Shared tests
         if: always() && !matrix.plain
         run: |
           set -o pipefail; for t in "Looks Sounds Prefs Wardrobes" "Smooth Chasing Near Shaking Will Moods" "ToyBox Ball Noise FindsText MapsText AvoidsText"; do (perl -e 'alarm 600; exec @ARGV' /tmp/checks/Cu-Cu-Cute-Cursor check-tests $t | tail -20) & P="$P $!"; done; for p in $P; do wait $p; done
-      - if: always()
-        run: cd /tmp/pictures && zip -qr /tmp/pictures-${{ matrix.os }}.zip . && cd - && gh release upload $DRAFT /tmp/pictures-${{ matrix.os }}.zip --clobber
