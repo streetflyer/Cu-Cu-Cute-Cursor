@@ -4,7 +4,7 @@ permissions: { contents: write }
 env: { GH_TOKEN: "${{ github.token }}", AVALONIA_TELEMETRY_OPTOUT: 1, DOTNET_NOLOGO: 1 }
 jobs:
   pointer:
-    strategy: { fail-fast: false, matrix: { os: [macos-15-intel, macos-26] } }
+    strategy: { fail-fast: false, matrix: { os: [macos-15-intel] } }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     steps:
@@ -12,6 +12,6 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with: { dotnet-version: 10.0.x }
       - run: dotnet build mac -c Release -p:Checks=true -o /tmp/checks -v quiet
-      - run: /tmp/checks/Cu-Cu-Cute-Cursor check-pointer /tmp/pictures explore
+      - run: /tmp/checks/Cu-Cu-Cute-Cursor check-pointer /tmp/pictures colours
       - if: always()
-        run: cd /tmp/pictures; zip -q /tmp/pointer-${{ github.run_number }}-${{ matrix.os }}.zip *.png; gh release upload mac-check-5 /tmp/pointer-${{ github.run_number }}-${{ matrix.os }}.zip --clobber --repo $GITHUB_REPOSITORY
+        run: cd /tmp/pictures; zip -q /tmp/pointer-${{ github.run_number }}-${{ matrix.os }}.zip * ; gh release upload mac-check-6 /tmp/pointer-${{ github.run_number }}-${{ matrix.os }}.zip --clobber --repo $GITHUB_REPOSITORY

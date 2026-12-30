@@ -16,8 +16,11 @@ namespace MeowCursor
         static delegate* unmanaged<int, IntPtr, Size2*, CGPoint*, nuint*, double*, IntPtr*, int> look;
         static delegate* unmanaged<int, IntPtr, byte, int> drop;
         static delegate* unmanaged<int, int> forget;
-        // macOS can forget the core pointers by itself. The named ones it can't: those are copied first, inside the pointer server, so that the helper process can put them back too
-        static readonly string[] named = { "com.apple.coregraphics.Arrow", "com.apple.coregraphics.ArrowS", "com.apple.coregraphics.Wait" }, core = { "com.apple.cursor.4", "com.apple.cursor.13" };
+        static delegate* unmanaged<int, float*, int> scale;
+        static delegate* unmanaged<int, float, int> rescale;
+        // macOS can forget the core pointers by itself. The named ones it can't: those are copied first, inside the pointer server, so that the helper process can put them back too.
+        // The turning wheel stays as it is: it has more frames than macOS takes back
+        static readonly string[] named = { "com.apple.coregraphics.Arrow", "com.apple.coregraphics.ArrowS" }, core = { "com.apple.cursor.4", "com.apple.cursor.13" };
         const string Kept = "cu-cu-cute-cursor.";
         public static string Trouble;                    // why the pointer could not be changed, or null
 
@@ -35,7 +38,7 @@ namespace MeowCursor
                 if (!OperatingSystem.IsMacOS()) return false;
                 if (!looked)
                 {
-                    looked = true; connection = (delegate* unmanaged<int>)Symbol("CGSMainConnectionID", "SLSMainConnectionID"); forget = (delegate* unmanaged<int, int>)Symbol("CoreCursorUnregisterAll"); drop = (delegate* unmanaged<int, IntPtr, byte, int>)Symbol("CGSRemoveRegisteredCursor", "SLSRemoveRegisteredCursor");
+                    looked = true; connection = (delegate* unmanaged<int>)Symbol("CGSMainConnectionID", "SLSMainConnectionID"); forget = (delegate* unmanaged<int, int>)Symbol("CoreCursorUnregisterAll"); scale = (delegate* unmanaged<int, float*, int>)Symbol("CGSGetCursorScale", "SLSGetCursorScale"); rescale = (delegate* unmanaged<int, float, int>)Symbol("CGSSetCursorScale", "SLSSetCursorScale"); drop = (delegate* unmanaged<int, IntPtr, byte, int>)Symbol("CGSRemoveRegisteredCursor", "SLSRemoveRegisteredCursor");
                     look = (delegate* unmanaged<int, IntPtr, Size2*, CGPoint*, nuint*, double*, IntPtr*, int>)Symbol("CGSCopyRegisteredCursorImages", "SLSCopyRegisteredCursorImages");
                     register = (delegate* unmanaged<int, IntPtr, byte, byte, Size2, CGPoint, nuint, double, IntPtr, int*, int>)Symbol("CGSRegisterCursorWithImages", "SLSRegisterCursorWithImages");
                     if (connection == null || register == null || forget == null || look == null || drop == null) Trouble = "missing: " + (connection == null ? "connection " : "") + (register == null ? "register " : "") + (forget == null ? "forget " : "") + (look == null ? "look " : "") + (drop == null ? "drop" : "");
@@ -55,9 +58,10 @@ namespace MeowCursor
                 style = value; var pool = Mac.objc_autoreleasePoolPush();
                 try
                 {
-                    // the arrow and its newer twin, the one that means "wait"; then the core ones: wait, and the hand over links
-                    foreach (var n in named) if (Exists(Kept + n) || Copy(n, Kept + n)) Put(n, value, n.EndsWith("Wait") ? Extra.Stars : Extra.None);
+                    // the arrow and its newer twin, then the core ones: busy, and the hand over links
+                    foreach (var n in named) if (Exists(Kept + n) || Copy(n, Kept + n)) Put(n, value, Extra.None);
                     foreach (var n in core) Put(n, value, n.EndsWith("13") ? Extra.Hat : Extra.Stars);
+                    Refresh();
                 }
                 finally { Mac.objc_autoreleasePoolPop(pool); }
             }
@@ -81,7 +85,10 @@ namespace MeowCursor
         static void PutBack()
         {
             forget(connection()); foreach (var n in named) if (Copy(Kept + n, n)) { var k = Marshal.StringToCoTaskMemUTF8(Kept + n); drop(connection(), k, 0); Marshal.FreeCoTaskMem(k); }
+            Refresh();
         }
+        /// <summary>The pointer on the screen only changes when its size does, so it changes for a moment.</summary>
+        static void Refresh() { float was = 0; if (scale == null || rescale == null || scale(connection(), &was) != 0 || was <= 0) return; rescale(connection(), was + .3f); rescale(connection(), was); }
 
         /// <summary>Runs in the helper process: wait for the character to leave, then bring the normal pointer back.</summary>
         public static void Guard(int pid)
