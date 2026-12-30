@@ -3,15 +3,13 @@ on: { push: { branches: [mac-try] } }
 permissions: { contents: write }
 env: { GH_TOKEN: "${{ github.token }}", AVALONIA_TELEMETRY_OPTOUT: 1, DOTNET_NOLOGO: 1 }
 jobs:
-  pointer:
-    strategy: { fail-fast: false, matrix: { os: [macos-15-intel] } }
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 10
+  build:
+    runs-on: macos-15-intel
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with: { dotnet-version: 10.0.x }
-      - run: dotnet build mac -c Release -p:Checks=true -o /tmp/checks -v quiet
-      - run: /tmp/checks/Cu-Cu-Cute-Cursor check-pointer /tmp/pictures colours
-      - if: always()
-        run: cd /tmp/pictures; zip -q /tmp/pointer-${{ github.run_number }}-${{ matrix.os }}.zip * ; gh release upload mac-check-6 /tmp/pointer-${{ github.run_number }}-${{ matrix.os }}.zip --clobber --repo $GITHUB_REPOSITORY
+      - run: mac/build.sh
+      - run: gh release upload mac-check-7 dist/mac/*.zip --clobber --repo $GITHUB_REPOSITORY
+      - run: A=dist/mac/x64/Cu-Cu-Cute-Cursor.app; codesign --verify --deep --strict -v $A; codesign --verify --deep --strict -v dist/mac/arm64/Cu-Cu-Cute-Cursor.app; open $A; sleep 45; pgrep -fl Cu-Cu-Cute-Cursor; screencapture -x -C /tmp/opened.png; gh release upload mac-check-7 /tmp/opened.png --clobber --repo $GITHUB_REPOSITORY

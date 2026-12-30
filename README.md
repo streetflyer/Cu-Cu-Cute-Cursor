@@ -1,6 +1,6 @@
 # Cu-Cu-Cute-Cursor
 
-A fan-made 3D sticker desktop buddy app for **Windows 10 & 11** + a real-time **WebGL2** interactive web playground.
+A fan-made 3D sticker desktop buddy app for **Windows 10 & 11** and **macOS** + a real-time **WebGL2** interactive web playground.
 
 - **Live Web Playground & Download:** [thethingcursor.pages.dev](https://thethingcursor.pages.dev)
 - **Inspired by the Original:** [Cat Cursor](https://www.catcursor.space/) by **Bitan Paul** ([@bitan_builds](https://x.com/bitan_builds)) — the public build and website intentionally exclude the classic Cat so you can support the original creator (+ 25+ adorable animals across Windows, Mac & Linux).
@@ -42,6 +42,24 @@ A fan-made 3D sticker desktop buddy app for **Windows 10 & 11** + a real-time **
 
 ---
 
+## On a Mac
+
+The same buddies, moods, toys, sounds and settings, as a menu bar app. There is one zip for Apple silicon (M1 and later) and one for Intel.
+
+1. Unzip it and move **Cu-Cu-Cute-Cursor** into Applications.
+2. Open it. macOS stops it the first time, because the app is not registered with Apple.
+3. Go to System Settings > Privacy & Security, scroll down to Security and choose **Open Anyway**. This is only needed once.
+
+- Hide and summon with `Ctrl+Option+M`. Quit from the icon in the menu bar.
+- The two text options need the Screen Recording permission; macOS asks when you turn one on. Nothing else needs a permission.
+- The pencil and the laser dot use a private part of macOS. Should a future version drop it, the normal pointer simply stays.
+- A Mac doesn't tell other apps when it is busy, so the loading move only shows in the Poses tab.
+- Settings are in `~/Library/Application Support/Cu-Cu-Cute-Cursor/settings.ini`.
+
+Build it on a Mac with the .NET 10 SDK: `mac/build.sh`. The `Mac` workflow does the same on GitHub, tries the app on real macOS desktops with a scripted mouse, and leaves the zips and pictures in a draft release.
+
+---
+
 ## Build & Test (Windows)
 
 Pure C# 5 on **.NET Framework 4.8** — compiles directly with Windows' built-in `csc.exe` (zero SDKs or NuGet packages required):
@@ -72,6 +90,8 @@ Pure C# 5 on **.NET Framework 4.8** — compiles directly with Windows' built-in
 | `src/Program.cs`, `src/Settings.cs` | Single-instance launcher, tray menu, `PUBLIC_RELEASE` config & INI persistence |
 | `src/Reading.cs` | Finds where text is on the screen (pattern only, no letters) and keeps a coarse map of it |
 | `src/Toys.cs`, `src/Voice.cs`, `src/Fx.cs`, `src/Pointer.cs` | Toys, embedded audio playback, particle effects & the red laser and pencil pointers |
+| `src/Words.cs` | Names and descriptions shared by both settings windows |
+| `mac/` | The Mac version: compiles the shared files from `src/` with its own window, drawing, sound and pointer code (.NET 10, Avalonia, SkiaSharp) |
 | `web/` | Zero-dependency static WebGL2 Bento showcase (deploy directly to Cloudflare Pages) |
 | `art/ciko/` | Ciko, built with plain Node and no Blender: shape (`model.mjs`), movements (`poses.mjs`), and costumes, hair and face choices (`wardrobe.mjs`). Run `node art/ciko/build.mjs` |
 | `art/iora/`, `art/kit/` | Iora, built the same way (`node art/iora/build.mjs`), and the tools the two share, including the face parts (`kit/face.mjs`) and the wardrobe format (`kit/look.mjs`) |
