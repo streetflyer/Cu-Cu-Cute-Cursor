@@ -31,17 +31,14 @@ jobs:
       - run: gh release upload $DRAFT dist/mac/*.zip --clobber
   desktop:
     needs: draft
+    env: { PLAIN: 1 }        # these Macs have no graphics card at all, so how smooth it is can't be judged here
     strategy:
       fail-fast: false
       matrix:
         os: [macos-15, macos-26, macos-15-intel]
-        include:
-          - { os: macos-15-intel, plain: 1 }        # has no graphics card at all
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
     steps:
-      - if: matrix.plain
-        run: echo PLAIN=1 >> $GITHUB_ENV
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with: { dotnet-version: 10.0.x }
@@ -57,11 +54,11 @@ jobs:
           /tmp/checks/Cu-Cu-Cute-Cursor --tray & P=$!; sleep 10; pgrep -fl -- --guard; kill -9 $P; sleep 3
           screencapture -x -C /tmp/pictures/20-after-kill.png; ! pgrep -fl -- --guard
       - name: Settings window
-        if: always() && !matrix.plain
+        if: always() && matrix.os != 'macos-15-intel'
         run: /tmp/checks/Cu-Cu-Cute-Cursor check-window /tmp/pictures/window
       - if: always()
         run: cd /tmp/pictures && zip -qr /tmp/pictures-${{ matrix.os }}.zip . && cd - && gh release upload $DRAFT /tmp/pictures-${{ matrix.os }}.zip --clobber
       - name: Shared tests
-        if: always() && !matrix.plain
+        if: always() && matrix.os != 'macos-15-intel'
         run: |
           set -o pipefail; for t in "Looks Sounds Prefs Wardrobes" "Smooth Chasing Near Shaking Will Moods" "ToyBox Ball Noise FindsText MapsText AvoidsText"; do (perl -e 'alarm 600; exec @ARGV' /tmp/checks/Cu-Cu-Cute-Cursor check-tests $t | tail -20) & P="$P $!"; done; for p in $P; do wait $p; done

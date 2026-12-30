@@ -17,7 +17,7 @@ namespace MeowCursor
         {
             var rest = new string[a.Length - 1]; Array.Copy(a, 1, rest, 0, rest.Length);
             if (a[0] == "check-tests") return (int)typeof(Tests).GetMethod("Main", BindingFlags.NonPublic | BindingFlags.Static).Invoke(null, new object[] { rest });
-            Directory.CreateDirectory(rest[0]); if (a[0] == "check-desktop") return DesktopChecks.Run(rest[0]); if (a[0] == "check-window") Window(rest[0]); Console.WriteLine(failed + " failed"); return failed == 0 ? 0 : 1;
+            Directory.CreateDirectory(rest[0]); if (a[0] == "check-pointer") return Pointer.Try(rest[0]); if (a[0] == "check-desktop") return DesktopChecks.Run(rest[0]); if (a[0] == "check-window") Window(rest[0]); Console.WriteLine(failed + " failed"); return failed == 0 ? 0 : 1;
         }
 
         static void Window(string dir)
