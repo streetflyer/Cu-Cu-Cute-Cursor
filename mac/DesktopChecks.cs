@@ -27,6 +27,7 @@ namespace MeowCursor
 
         /// <summary>This Mac has no graphics card: only see that everything answers.</summary>
         static readonly bool Plain = Environment.GetEnvironmentVariable("PLAIN") != null;
+        static readonly int Wait = Plain ? 200 : 20;     // tenths of a second she may take
         static readonly Stopwatch since = Stopwatch.StartNew(); static void Say(string s) { Console.WriteLine("  " + since.ElapsedMilliseconds + " ms: " + s); }
         static int failed; static void Check(bool ok, string what) { Console.WriteLine((ok ? "  ok    " : "  FAIL  ") + what); if (!ok) failed++; }
         public static int Run(string dir)
@@ -43,15 +44,15 @@ namespace MeowCursor
             if (!Plain) Check(app.Main != null && app.Main.IsVisible, "the settings window is open"); Check(o.Error == null, "no trouble so far: " + o.Error); int n = o.Pictures; await Task.Delay(3000); Console.WriteLine("  " + Mac.Beat.Cost * 1000 + " ms for a picture"); Console.WriteLine("  " + (o.Pictures - n) / 3.0 + " pictures a second, in step with the monitor: " + o.InStep); Check(o.Pictures - n > (Plain ? 0 : 30), "it keeps drawing"); await shot("1-start");
             if (!Plain) foreach (var tab in new[] { "TabLook", "TabHow", "TabText", "TabPose" }) { app.Main.Open(tab); await Task.Delay(700); await shot("2-" + tab); } if (!Plain) app.Main.Open("TabCat");
 
-            await Glide(250, 350, 1); for (int i = 0; i < 20 && Near(o) > 1.6; i++) await Task.Delay(100); Check(Near(o) < 1.6, "she follows the pointer, " + Near(o).ToString("0.0") + " of her heights away"); await shot("3-follows");
-            var from = o.Brain.X; var g = Glide(900, 300, 1); await Task.Delay(500); await shot("4-on-the-broom"); await g; await Task.Delay(1500); Check(o.Brain.X > from + 300 && Near(o) < 2, "and again across the screen, " + Near(o).ToString("0.0"));
+            await Glide(250, 350, 1); for (int i = 0; i < Wait && Near(o) > 1.6; i++) await Task.Delay(100); Check(Near(o) < 1.6, "she follows the pointer, " + Near(o).ToString("0.0") + " of her heights away"); await shot("3-follows");
+            var from = o.Brain.X; var g = Glide(900, 300, 1); await Task.Delay(500); await shot("4-on-the-broom"); await g; await Task.Delay(1500); for (int i = 0; i < Wait && Near(o) > 2; i++) await Task.Delay(100); Check(o.Brain.X > from + 300 && Near(o) < 2, "and again across the screen, " + Near(o).ToString("0.0"));
 
             Console.WriteLine("  pointer: possible " + Pointer.Possible + ", style " + Pointer.Style + ", trouble " + Pointer.Trouble); Check(Pointer.Style == PointerStyle.Pencil, "Rera brings the pencil"); await Tool("/usr/sbin/screencapture", "-x", "-C", "-R", "800,200,240,200", Path.Combine(dir, "5-pencil.png"));
             app.Settings.Character = "ciko"; app.Settings.Pointing = PointerStyle.Normal; sync(); await Task.Delay(800); Check(Pointer.Style == PointerStyle.Normal, "the normal pointer is back with Ciko"); Mouse(5, 902, 302); await Task.Delay(300); await Tool("/usr/sbin/screencapture", "-x", "-C", "-R", "800,200,240,200", Path.Combine(dir, "6-normal.png"));
             app.Settings.Pointing = PointerStyle.Laser; sync(); await Task.Delay(800); await Tool("/usr/sbin/screencapture", "-x", "-C", "-R", "800,200,240,200", Path.Combine(dir, "7-laser.png")); app.Settings.Pointing = PointerStyle.Normal; sync();
 
             uint l = Mac.Count(Mac.LeftDown), k = Mac.Count(Mac.KeyDown); await Glide(905, 640, .3); await Task.Delay(2500); Mouse(3, 905, 640); await Task.Delay(60); Mouse(4, 905, 640); bool tap = false; for (int i = 0; i < 25; i++) { tap |= o.Brain.Name == "tap_r"; await Task.Delay(40); } Check(tap, "a right click near her makes her tap");
-            bool rolled = false; for (int i = 0; i < 25; i++) { Mouse(5, 905 + i % 2, 640); if (i % 5 == 0) Post(CGEventCreateScrollWheelEvent2(IntPtr.Zero, 1, 1, 3, 0, 0)); rolled |= o.Brain.Name == "roll"; await Task.Delay(60); } Check(rolled, "scrolling near her makes her roll");
+            bool rolled = false; for (int i = 0; i < (Plain ? 150 : 25) && !rolled; i++) { Mouse(5, 905 + i % 2, 640); if (i % 5 == 0) Post(CGEventCreateScrollWheelEvent2(IntPtr.Zero, 1, 1, 3, 0, 0)); rolled |= o.Brain.Name == "roll"; await Task.Delay(60); } Check(rolled, "scrolling near her makes her roll");
             Key(46, 0); await Task.Delay(200); Check(Mac.Count(Mac.KeyDown) != k, "typing is noticed"); Check(o.HotKey, "the hotkey is ours"); Key(46, 0x40000 | 0x80000); await Task.Delay(600); Check(!app.Settings.Enabled, "Ctrl+Option+M hides her"); await shot("8-hidden"); Key(46, 0x40000 | 0x80000); await Task.Delay(600); Check(app.Settings.Enabled, "and brings her back"); app.Settings.Enabled = true; sync();
 
             o.Ask("Yarn"); await Task.Delay(1800); var toy = o.Brain.Toy; Check(toy != null, "the yarn ball comes"); if (toy != null) { await Glide(toy.X, toy.Y - 12, .2); for (int i = 0; i < 40 && o.Brain.Toy == toy && !toy.Held; i++) { Mouse(5, toy.X, toy.Y - 12); await Task.Delay(40); Mouse(1, toy.X, toy.Y - 12); await Task.Delay(60); if (!toy.Held) Mouse(2, toy.X, toy.Y - 12); } Check(toy.Held, "it can be picked up"); await Glide(700, 400, .5, 6); await shot("9-yarn"); Mouse(2, 700, 400); await Task.Delay(300); Check(!toy.Held, "and let go"); }

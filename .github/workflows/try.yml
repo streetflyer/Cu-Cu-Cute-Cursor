@@ -11,5 +11,5 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with: { dotnet-version: 10.0.x }
       - run: mac/build.sh
-      - run: gh release upload mac-check-7 dist/mac/*.zip --clobber --repo $GITHUB_REPOSITORY
-      - run: A=dist/mac/x64/Cu-Cu-Cute-Cursor.app; codesign --verify --deep --strict -v $A; codesign --verify --deep --strict -v dist/mac/arm64/Cu-Cu-Cute-Cursor.app; open $A; sleep 45; pgrep -fl Cu-Cu-Cute-Cursor; screencapture -x -C /tmp/opened.png; gh release upload mac-check-7 /tmp/opened.png --clobber --repo $GITHUB_REPOSITORY
+      - run: gh release upload mac-check-8 dist/mac/*.zip --clobber --repo $GITHUB_REPOSITORY
+      - run: A=dist/mac/x64/Cu-Cu-Cute-Cursor.app; codesign --verify --deep --strict -v $A; codesign --verify --deep --strict -v dist/mac/arm64/Cu-Cu-Cute-Cursor.app; open $A; sleep 45; pgrep -fl Cu-Cu-Cute-Cursor; screencapture -x -C /tmp/opened.png; gh release upload mac-check-8 /tmp/opened.png --clobber --repo $GITHUB_REPOSITORY
