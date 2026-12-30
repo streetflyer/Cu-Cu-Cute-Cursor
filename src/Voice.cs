@@ -54,8 +54,12 @@ namespace MeowCursor
         }
         void Send(byte[] wav, int loud, bool loop)
         {
+#if MAC
+            Speaker.Play(wav == null ? null : Scale(wav, loud), loop);
+#else
             Native.PlaySound(IntPtr.Zero, IntPtr.Zero, 0); if (pin.IsAllocated) pin.Free(); if (wav == null) return;
             pin = GCHandle.Alloc(Scale(wav, loud), GCHandleType.Pinned); Native.PlaySound(pin.AddrOfPinnedObject(), IntPtr.Zero, 0x4 | 0x1 | 0x2 | (loop ? 0x8u : 0));      // memory, async, no default beep
+#endif
         }
         public static byte[] Scale(byte[] wav, int loud)
         {

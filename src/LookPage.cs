@@ -9,34 +9,6 @@ namespace MeowCursor
     /// <summary>The Customise tab: shapes, sizes and colours of the chosen character. What it offers depends on what the character's model brings.</summary>
     sealed partial class MainWindow
     {
-        // slot, Thai, English, the colours that belong to it; the slots of the face can also change size
-        static readonly string[][] LookList =
-        {
-            new[] { "costume", "ชุด", "Costume", "outfit", "trim", "trousers", "shoes" },
-            new[] { "hair", "ทรงผม", "Hair", "hair" },
-            new[] { "eye", "ตา", "Eyes", "eye" },
-            new[] { "brow", "คิ้ว", "Eyebrows", "brow" },
-            new[] { "lash", "ขนตา", "Eyelashes" },
-            new[] { "nose", "จมูก", "Nose", "nose" },
-            new[] { "mouth", "ปาก", "Mouth", "mouth" },
-        };
-        static readonly string[] BodyColours = { "fur", "patch", "pale", "skin", "cheek", "earIn" };
-        static readonly Dictionary<string, string> Words = new Dictionary<string, string>
-        {
-            { "fur", "สีตัว|Body" }, { "patch", "ลาย|Markings" }, { "pale", "ท้องและปาก|Belly" }, { "skin", "สีผิว|Skin" }, { "cheek", "แก้ม|Cheeks" }, { "earIn", "ในหูและอุ้งเท้า|Ears and paws" },
-            { "outfit", "ชุด|Outfit" }, { "trim", "ขอบและลาย|Trim" }, { "trousers", "กางเกง|Trousers" }, { "shoes", "รองเท้า|Shoes" }, { "colour", "สี|Colour" },
-            { "own", "แบบเดิม|Original" }, { "none", "ไม่มี|None" }, { "ciko costume own", "โบว์|Bow tie" }, { "iora costume own", "กันฝนกระต่าย|Bunny raincoat" }, { "ciko lash own", "เปลือกตาเรียบ|Flat eyelids" },
-            { "rera costume own", "ชุดแม่มด|Witch robe" }, { "flyer", "นักบิน|Flying robe" }, { "bunny", "หมวกกระต่าย|Bunny hat" }, { "ballet", "บัลเลต์|Ballet" }, { "tracksuit", "ชุดวอร์ม|Tracksuit" }, { "artist", "จิตรกร|Artist" }, { "pyjamas", "ชุดนอน|Pyjamas" }, { "hoodie", "ฮู้ดดี้|Hoodie" }, { "raincoat", "กันฝนกระต่าย|Bunny raincoat" },
-            { "wavy", "ลอน|Wavy" }, { "bob", "บ๊อบ|Bob" }, { "ponytail", "หางม้า|Ponytail" }, { "braids", "ถักเปีย|Braids" },
-            { "bell", "กระดิ่ง|Bell collar" }, { "scarf", "ผ้าพันคอ|Scarf" }, { "sweater", "สเวตเตอร์|Sweater" }, { "cape", "ผ้าคลุม|Cape" }, { "frog", "กันฝนกบ|Frog raincoat" }, { "bear", "กันฝนหมี|Bear raincoat" }, { "dress", "เดรสดาว|Star dress" }, { "pinafore", "เอี๊ยมยีนส์|Denim pinafore" },
-            { "tuft", "จุก|Tuft" }, { "fringe", "หน้าม้า|Fringe" }, { "swept", "ปัดข้าง|Side-swept" }, { "mohawk", "โมฮอว์ก|Mohawk" }, { "curls", "หยิก|Curls" }, { "long", "ยาว|Long" }, { "parted", "แสกกลาง|Middle parting" }, { "pigtails", "ผมแกละ|Pigtails" }, { "buns", "มวยคู่|Two buns" },
-            { "round", "กลมโต|Big and round" }, { "tall", "รี|Tall" }, { "almond", "ตาแมว|Cat eyes" }, { "sleepy", "ง่วง|Sleepy" }, { "star", "ดาว|Starry" },
-            { "soft", "นุ่ม|Soft" }, { "arch", "โค้ง|Arched" }, { "flat", "ตรง|Straight" }, { "bold", "หนา|Bold" }, { "cross", "ดุ|Cross" }, { "worried", "กังวล|Worried" }, { "dots", "จุด|Dots" },
-            { "wing", "ปีก|Winged" }, { "three", "สามเส้น|Three" }, { "lash long", "ยาวงอน|Long" }, { "lower", "บนและล่าง|Top and bottom" },
-            { "button", "กระดุม|Button" }, { "triangle", "สามเหลี่ยม|Triangle" }, { "heart", "หัวใจ|Heart" }, { "dot", "จุดเล็ก|Tiny" }, { "wide", "กว้าง|Wide" },
-            { "smile", "ยิ้ม|Smile" }, { "small", "ยิ้มเล็ก|Little smile" }, { "cat", "ปากแมว|Cat mouth" }, { "grin", "ยิ้มกว้าง|Big grin" }, { "pout", "จู๋|Pout" }, { "fang", "เขี้ยว|Little fang" }, { "tongue", "แลบลิ้น|Tongue out" },
-        };
-
         sealed class LookRow { public StackPanel Box; public string Slot; public WrapPanel Chips, Colours; public readonly Dictionary<string, Button> Swatches = new Dictionary<string, Button>(); public Slider Size; public TextBlock Percent; }
         readonly List<LookRow> lookRows = new List<LookRow>(); string lookFor;
 

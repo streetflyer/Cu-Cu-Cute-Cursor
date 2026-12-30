@@ -107,12 +107,15 @@ namespace MeowCursor
         public Bitmap Picture; public int AX, AY;                       // AX, AY: the floor point in the picture
         public Studio(Body body)
         {
-            hwnd = Native.CreateWindowEx(0, "STATIC", "", unchecked((int)0x80000000), 0, 0, 1, 1, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero); dc = Native.GetDC(hwnd); rc = GL.Start(dc); current = this; cats[body] = new LiveCat(body); GL.GenFb(1, out fb);
+#if !MAC
+            hwnd = Native.CreateWindowEx(0, "STATIC", "", unchecked((int)0x80000000), 0, 0, 1, 1, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero); dc = Native.GetDC(hwnd);
+#endif
+            rc = GL.Start(dc); current = this; cats[body] = new LiveCat(body); GL.GenFb(1, out fb);
         }
         /// <summary>fx, fy: fractions of a pixel, so even a slow walk glides.</summary>
         public Bitmap Draw(Motion m, Coat coat, float u, double fx, double fy, bool dittoFace = false, bool shading = true)
         {
-            if (current != this) { GL.wglMakeCurrent(dc, rc); current = this; }
+            if (current != this) { Use(rc); current = this; }
             LiveCat cat; if (!cats.TryGetValue(m.Body, out cat)) cats[m.Body] = cat = new LiveCat(m.Body);
             int side = (int)Math.Ceiling(LiveCat.Side * u) + 2, up = (int)Math.Ceiling(LiveCat.Up * u) + 2, down = (int)Math.Ceiling(LiveCat.Down * u) + 2;
             if (w != side * 2 || h != up + down)
@@ -122,6 +125,12 @@ namespace MeowCursor
             GL.BindFb(0x8D40, fb); GL.glClearColor(0, 0, 0, 0); GL.glClear(0x4000); cat.Draw(m.Pose, m.Angle, coat, u, AX + fx, AY + fy, fb, h, dittoFace, shading); GL.glReadPixels(0, 0, w, h, 0x80E1, 0x1401, bits); return Picture;
         }
         void Free() { if (Picture == null) return; Picture.Dispose(); Picture = null; Marshal.FreeHGlobal(bits); }
-        public void Dispose() { Free(); GL.wglMakeCurrent(IntPtr.Zero, IntPtr.Zero); current = null; GL.wglDeleteContext(rc); Native.ReleaseDC(hwnd, dc); Native.DestroyWindow(hwnd); }
+#if MAC
+        static void Use(IntPtr context) { Glass.Use(context); }
+        public void Dispose() { Free(); Use(IntPtr.Zero); current = null; Glass.Close(rc); }
+#else
+        void Use(IntPtr context) { GL.wglMakeCurrent(context == IntPtr.Zero ? IntPtr.Zero : dc, context); }
+        public void Dispose() { Free(); Use(IntPtr.Zero); current = null; GL.wglDeleteContext(rc); Native.ReleaseDC(hwnd, dc); Native.DestroyWindow(hwnd); }
+#endif
     }
 }

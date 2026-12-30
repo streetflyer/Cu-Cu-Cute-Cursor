@@ -1,0 +1,217 @@
+<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" x:Class="MeowCursor.MainWindow"
+        Title="Cu-Cu-Cute-Cursor" Width="1000" Height="690" MinWidth="860" MinHeight="600" WindowStartupLocation="CenterScreen" Background="#FFFFFF" Foreground="#221E1B" FontSize="14">
+  <!-- Follows src/MainWindow.xaml, the same window on Windows. -->
+  <Window.Resources>
+    <SolidColorBrush x:Key="Ink" Color="#221E1B"/><SolidColorBrush x:Key="Soft" Color="#6B655F"/><SolidColorBrush x:Key="Hair" Color="#E1DFDB"/>
+    <SolidColorBrush x:Key="Wash" Color="#F3F2EF"/><SolidColorBrush x:Key="Laser" Color="#D92B2B"/>
+
+    <ControlTheme x:Key="Tab" TargetType="RadioButton">
+      <Setter Property="Cursor" Value="Hand"/><Setter Property="Margin" Value="0,0,26,0"/><Setter Property="FontSize" Value="16"/><Setter Property="Foreground" Value="{StaticResource Soft}"/>
+      <Setter Property="Template"><ControlTemplate TargetType="RadioButton">
+        <Border Name="b" Background="Transparent" BorderThickness="0,0,0,3" BorderBrush="Transparent" Padding="0,6,0,8"><ContentPresenter Content="{TemplateBinding Content}"/></Border>
+      </ControlTemplate></Setter>
+      <Style Selector="^:pointerover"><Setter Property="Foreground" Value="{StaticResource Ink}"/></Style>
+      <Style Selector="^:checked"><Setter Property="Foreground" Value="{StaticResource Ink}"/><Setter Property="FontWeight" Value="SemiBold"/>
+        <Style Selector="^ /template/ Border#b"><Setter Property="BorderBrush" Value="{StaticResource Laser}"/></Style></Style>
+    </ControlTheme>
+
+    <ControlTheme x:Key="Card" TargetType="RadioButton">
+      <Setter Property="Cursor" Value="Hand"/><Setter Property="Margin" Value="0,0,10,10"/><Setter Property="Padding" Value="14,12"/><Setter Property="HorizontalContentAlignment" Value="Left"/><Setter Property="Background" Value="{StaticResource Wash}"/><Setter Property="BorderBrush" Value="{StaticResource Wash}"/>
+      <Setter Property="Template"><ControlTemplate TargetType="RadioButton">
+        <Border Background="{TemplateBinding Background}" CornerRadius="12" BorderThickness="2" BorderBrush="{TemplateBinding BorderBrush}" Padding="{TemplateBinding Padding}">
+          <ContentPresenter Content="{TemplateBinding Content}" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"/></Border>
+      </ControlTemplate></Setter>
+      <Style Selector="^:pointerover"><Setter Property="BorderBrush" Value="{StaticResource Hair}"/></Style>
+      <Style Selector="^:checked"><Setter Property="BorderBrush" Value="{StaticResource Ink}"/><Setter Property="Background" Value="#FFFFFF"/></Style>
+    </ControlTheme>
+    <ControlTheme x:Key="Chip" TargetType="RadioButton" BasedOn="{StaticResource Card}"><Setter Property="Padding" Value="13,7"/><Setter Property="Margin" Value="0,0,8,8"/></ControlTheme>
+
+    <ControlTheme x:Key="Switch" TargetType="CheckBox">
+      <Setter Property="Cursor" Value="Hand"/><Setter Property="Margin" Value="0,7"/>
+      <Setter Property="Template"><ControlTemplate TargetType="CheckBox">
+        <DockPanel Background="Transparent"><Border Name="t" DockPanel.Dock="Right" Width="42" Height="24" CornerRadius="12" Background="#BDB8B1" VerticalAlignment="Center" Margin="14,0,0,0">
+          <Ellipse Name="k" Width="18" Height="18" Fill="White" HorizontalAlignment="Left" Margin="3,0"/></Border><ContentPresenter Content="{TemplateBinding Content}" VerticalAlignment="Center"/></DockPanel>
+      </ControlTemplate></Setter>
+      <Style Selector="^ /template/ ContentPresenter > TextBlock"><Setter Property="TextWrapping" Value="Wrap"/></Style>
+      <Style Selector="^:checked"><Style Selector="^ /template/ Border#t"><Setter Property="Background" Value="{StaticResource Ink}"/></Style><Style Selector="^ /template/ Ellipse#k"><Setter Property="HorizontalAlignment" Value="Right"/></Style></Style>
+    </ControlTheme>
+
+    <ControlTheme x:Key="Plain" TargetType="Button">
+      <Setter Property="Cursor" Value="Hand"/><Setter Property="Padding" Value="12,7"/><Setter Property="Foreground" Value="{StaticResource Ink}"/><Setter Property="Background" Value="{StaticResource Wash}"/>
+      <Setter Property="Template"><ControlTemplate TargetType="Button">
+        <Border Background="{TemplateBinding Background}" CornerRadius="10" Padding="{TemplateBinding Padding}"><ContentPresenter Content="{TemplateBinding Content}" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+      </ControlTemplate></Setter>
+      <Style Selector="^:pointerover"><Setter Property="Background" Value="{StaticResource Hair}"/></Style>
+    </ControlTheme>
+    <ControlTheme x:Key="Bare" TargetType="Button">
+      <Setter Property="Cursor" Value="Hand"/><Setter Property="Template"><ControlTemplate TargetType="Button"><Border Background="Transparent"><ContentPresenter Content="{TemplateBinding Content}"/></Border></ControlTemplate></Setter>
+    </ControlTheme>
+
+    <ControlTheme x:Key="Swatch" TargetType="Button">
+      <Setter Property="Cursor" Value="Hand"/><Setter Property="Margin" Value="0,0,20,4"/><Setter Property="BorderBrush" Value="#33000000"/><Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="Template"><ControlTemplate TargetType="Button">
+        <StackPanel Background="Transparent"><Border Width="52" Height="52" CornerRadius="26" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"/>
+          <ContentPresenter Content="{TemplateBinding Content}" HorizontalAlignment="Center" Margin="0,6,0,0"/></StackPanel>
+      </ControlTemplate></Setter>
+      <Style Selector="^:pointerover"><Setter Property="BorderBrush" Value="{StaticResource Ink}"/><Setter Property="BorderThickness" Value="2"/></Style>
+    </ControlTheme>
+
+    <ControlTheme x:Key="{x:Type Slider}" TargetType="Slider">
+      <Setter Property="Height" Value="28"/><Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Template"><ControlTemplate TargetType="Slider">
+        <Grid Background="Transparent"><Border Height="4" CornerRadius="2" Background="{StaticResource Hair}" Margin="9,0"/>
+          <Track Name="PART_Track" Orientation="Horizontal" Minimum="{TemplateBinding Minimum}" Maximum="{TemplateBinding Maximum}" Value="{TemplateBinding Value, Mode=TwoWay}"><Thumb Width="18" Height="18"><Thumb.Template><ControlTemplate TargetType="Thumb"><Ellipse Width="18" Height="18" Fill="{StaticResource Ink}"/></ControlTemplate></Thumb.Template></Thumb></Track></Grid>
+      </ControlTemplate></Setter>
+    </ControlTheme>
+  </Window.Resources>
+  <Window.Styles>
+    <Style Selector="TextBlock.H"><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="FontSize" Value="15"/><Setter Property="Margin" Value="0,24,0,10"/></Style>
+    <Style Selector="TextBlock.Note"><Setter Property="Foreground" Value="{StaticResource Soft}"/><Setter Property="FontSize" Value="12.5"/><Setter Property="TextWrapping" Value="Wrap"/></Style>
+  </Window.Styles>
+
+  <Grid>
+    <Grid.ColumnDefinitions><ColumnDefinition Width="5*"/><ColumnDefinition Width="6*"/></Grid.ColumnDefinitions>
+
+    <!-- stage -->
+    <Grid x:Name="Stage" Background="#D9E2DC" ClipToBounds="True">
+      <Ellipse x:Name="Floor" Width="330" Height="150" Fill="#C9D5CE" IsHitTestVisible="False"/>
+      <Image x:Name="Cat" Stretch="Uniform" Width="500" Height="440" IsHitTestVisible="False" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+      <StackPanel Margin="28,24" VerticalAlignment="Top">
+        <TextBlock Text="Cu-Cu-Cute-Cursor" FontSize="24" FontWeight="Bold"/>
+        <TextBlock x:Name="Status" Foreground="#4D5750" Margin="0,2,0,0" TextWrapping="Wrap"/>
+      </StackPanel>
+      <StackPanel Margin="28,22" VerticalAlignment="Bottom">
+        <TextBlock x:Name="StageHint" Foreground="#4D5750" FontSize="12.5" TextWrapping="Wrap" Tag="ลากเพื่อหมุนตัวละคร คลิกเพื่อลูบหัว|Drag to turn. Click to pet."/>
+        <Border x:Name="PublicCredit" Margin="0,10,0,0" Background="#EEFFFFFF" CornerRadius="10" Padding="11,8">
+          <StackPanel>
+            <TextBlock FontSize="11.5" Foreground="#4C4C4A" TextWrapping="Wrap" Text="Fan-made project inspired by Cat Cursor (original Cat not included)."/>
+            <WrapPanel Margin="0,4,0,0">
+              <Button x:Name="CreditOriginal" Theme="{StaticResource Bare}" Margin="0,0,12,0">
+                <TextBlock FontSize="11.5" FontWeight="SemiBold" Foreground="#221E1B" TextDecorations="Underline" Text="Support original at catcursor.space ↗"/>
+              </Button>
+              <Button x:Name="CreditAuthor" Theme="{StaticResource Bare}">
+                <TextBlock FontSize="11.5" FontWeight="SemiBold" Foreground="#4C4C4A" Text="Made with ♥ by @0xbobaa"/>
+              </Button>
+            </WrapPanel>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </Grid>
+
+    <!-- panels -->
+    <DockPanel Grid.Column="1" Margin="32,22,0,0">
+      <DockPanel DockPanel.Dock="Top" Margin="0,0,28,4">
+        <StackPanel Orientation="Horizontal">
+          <RadioButton x:Name="TabCat" Theme="{StaticResource Tab}" GroupName="tab" IsChecked="True" Tag="ตัวละคร|Buddies"/>
+          <RadioButton x:Name="TabLook" Theme="{StaticResource Tab}" GroupName="tab" Tag="แต่งตัว|Customise"/>
+          <RadioButton x:Name="TabHow" Theme="{StaticResource Tab}" GroupName="tab" Tag="การใช้งาน|Behaviour"/>
+          <RadioButton x:Name="TabText" Theme="{StaticResource Tab}" GroupName="tab" Tag="ตัวเลือก|Options"/>
+          <RadioButton x:Name="TabPose" Theme="{StaticResource Tab}" GroupName="tab" Tag="ดูท่าทาง|Poses"/>
+        </StackPanel>
+      </DockPanel>
+
+      <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,22,20">
+        <Grid>
+          <StackPanel x:Name="PageCat">
+            <TextBlock Classes="H" Margin="0,14,0,10" Tag="เลือกตัวละคร|Pick a character"/>
+            <UniformGrid x:Name="Chars" Columns="4"/>
+            <CheckBox x:Name="DarkLink" Theme="{StaticResource Switch}" Tag="ดาร์กลิงก์ • ตาแดง|Dark Link • Red eyes" Margin="0,4,10,10" IsVisible="False"/>
+            <Border x:Name="CharNote" Background="{StaticResource Wash}" CornerRadius="12" Padding="14,11" Margin="0,4,10,0" IsVisible="False">
+              <TextBlock x:Name="CharNoteText" Classes="Note" Foreground="{StaticResource Ink}" FontSize="13"/>
+            </Border>
+            <StackPanel x:Name="DittoPanel" IsVisible="False" Margin="0,8,10,0">
+              <TextBlock Classes="H" Margin="0,12,0,8" Tag="ร่างที่เมตามอนแปลงร่างได้|Ditto transform forms"/>
+              <TextBlock Classes="Note" Margin="0,0,0,10" Tag="ติ๊กเลือกตัวละครที่อยากให้เมตามอนสุ่มแปลงร่าง (หน้ายังคงเป็นเมตามอน •‿•)|Check which characters Ditto can transform into (always keeps Ditto's •‿• face)"/>
+              <UniformGrid x:Name="DittoChecks" Columns="3"/>
+              <WrapPanel Margin="0,12,0,0">
+                <Button x:Name="DittoNow" Theme="{StaticResource Plain}" Margin="0,0,10,6" Padding="14,8" FontWeight="SemiBold" Tag="แปลงร่างเลย!|Transform now!"/>
+                <Button x:Name="DittoBack" Theme="{StaticResource Plain}" Margin="0,0,10,6" Padding="14,8" Tag="กลับเป็นเมตามอน|Back to Ditto"/>
+                <Button x:Name="DittoAll" Theme="{StaticResource Plain}" Margin="0,0,10,6" Padding="12,8" Tag="เลือกทั้งหมด|All"/>
+              </WrapPanel>
+            </StackPanel>
+          </StackPanel>
+
+          <StackPanel x:Name="PageLook" IsVisible="False">
+            <DockPanel Margin="0,14,10,0"><Button x:Name="LookReset" DockPanel.Dock="Right" Theme="{StaticResource Plain}" Tag="คืนค่าเดิม|Reset to original"/><TextBlock x:Name="LookName" FontSize="19" FontWeight="SemiBold" VerticalAlignment="Center" MinHeight="32" Padding="0,3,0,0"/></DockPanel>
+            <TextBlock x:Name="LookNote" Classes="Note" Margin="0,4,0,0" IsVisible="False"/>
+            <StackPanel x:Name="LookRows"/>
+          </StackPanel>
+
+          <StackPanel x:Name="PageHow" IsVisible="False">
+            <CheckBox x:Name="Enabled" Theme="{StaticResource Switch}" Margin="0,16,0,0" Tag="ให้ตัวละครออกมาบนหน้าจอ (⌃⌥M)|Show companion on screen (⌃⌥M)"/>
+            <TextBlock Classes="Note" Margin="0,2,0,0" Tag="เมื่อคุณขยับเมาส์ แมวจะวิ่งไล่ พอคุณหยุดหรือพิมพ์งาน แมวจะเดินเล่นและทำอะไรก็ได้ตามใจ|She chases your mouse when it moves. When it rests, or while you type, she wanders off and does as she likes."/>
+            <TextBlock Classes="H" Tag="ให้ของเล่น|Give her a toy"/>
+            <UniformGrid x:Name="ToyButtons" Columns="5" Margin="0,0,-8,0"/>
+            <CheckBox x:Name="Toys" Theme="{StaticResource Switch}" Margin="0,12,0,0" Tag="ให้ของเล่นโผล่มาเองบ้าง|Let toys pop up by themselves"/>
+            <TextBlock Classes="H" Tag="เสียง|Voice"/>
+            <CheckBox x:Name="Sound" Theme="{StaticResource Switch}" Margin="0" Tag="ให้แมวร้องและคราง|Let her meow and purr"/>
+            <StackPanel x:Name="VolumeBox"><DockPanel Margin="0,8,0,0"><Button x:Name="Hear" DockPanel.Dock="Right" Theme="{StaticResource Plain}" Margin="14,0,0,0" Tag="ลองฟัง|Hear a meow"/><TextBlock x:Name="VolumeText" DockPanel.Dock="Right" VerticalAlignment="Center" Width="38" TextAlignment="Right" Foreground="{StaticResource Soft}"/><Slider x:Name="Volume" Minimum="5" Maximum="100" Margin="-9,0,0,0"/></DockPanel></StackPanel>
+            <TextBlock Classes="H" Tag="จุดชี้ตำแหน่ง|Pointer"/>
+            <UniformGrid Columns="3" Margin="0,0,-10,0">
+              <RadioButton x:Name="PtrLaser" Theme="{StaticResource Card}" GroupName="ptr"><StackPanel Orientation="Horizontal"><Image x:Name="LaserPic" Width="30" Height="30" Margin="-4,0,8,0"/><TextBlock VerticalAlignment="Center" FontWeight="SemiBold" Tag="เลเซอร์แดง|Red laser"/></StackPanel></RadioButton>
+              <RadioButton x:Name="PtrPencil" Theme="{StaticResource Card}" GroupName="ptr"><StackPanel Orientation="Horizontal"><Image x:Name="PencilPic" Width="30" Height="30" Margin="-4,0,8,0"/><TextBlock VerticalAlignment="Center" FontWeight="SemiBold" Tag="ดินสอ|Pencil"/></StackPanel></RadioButton>
+              <RadioButton x:Name="PtrNormal" Theme="{StaticResource Card}" GroupName="ptr"><StackPanel Orientation="Horizontal"><Path Data="M0,0 L0,17 L4,13.4 L6.6,19.4 L9.4,18.2 L6.8,12.4 L12,12.4 Z" Fill="White" Stroke="Black" StrokeThickness="1.2" Margin="4,5,12,5"/><TextBlock VerticalAlignment="Center" FontWeight="SemiBold" Tag="เมาส์ปกติ|Normal"/></StackPanel></RadioButton>
+            </UniformGrid>
+            <TextBlock x:Name="PtrNote" Classes="Note" Margin="0,8,0,0" IsVisible="False" Tag="เรร่าใช้ดินสอของเธอเอง พอเลือกตัวละครอื่น เมาส์จะกลับเป็นแบบที่เคยเลือกไว้|Rera brings a pencil along. Pick someone else and your pointer goes back to what it was."/>
+            <DockPanel Margin="0,14,0,0"><TextBlock x:Name="SizeText" DockPanel.Dock="Right" VerticalAlignment="Bottom" Foreground="{StaticResource Soft}"/><TextBlock FontWeight="SemiBold" FontSize="15" Tag="ขนาดตัว|Size"/></DockPanel>
+            <Slider x:Name="Size" Minimum="48" Maximum="200" Margin="-9,4,-9,0"/>
+            <Border Background="{StaticResource Wash}" CornerRadius="12" Padding="14,10" Margin="0,18,0,6">
+              <CheckBox x:Name="Shading" Theme="{StaticResource Switch}" Margin="0">
+                <StackPanel>
+                  <TextBlock FontWeight="SemiBold" FontSize="14.5" Tag="แสงและเงา|Shading"/>
+                  <TextBlock Classes="Note" Margin="0,2,0,0" Tag="แสงเงาและเงาพื้นแบบนุ่ม (ปิดเพื่อลดอาการกระตุกแต่ยังลื่นไหล)|Soft light and shadow (turn off if your Mac lags — stays smooth)"/>
+                </StackPanel>
+              </CheckBox>
+            </Border>
+            <CheckBox x:Name="HideFull" Theme="{StaticResource Switch}" Margin="0,12,0,7" Tag="ซ่อนตัวละครเมื่อเปิดเกมหรือวิดีโอเต็มจอ|Hide during full-screen games and video"/>
+            <CheckBox x:Name="AutoStart" Theme="{StaticResource Switch}" Tag="เปิดเมื่อเข้าสู่ระบบ|Open at login"/>
+          </StackPanel>
+
+          <StackPanel x:Name="PageText" IsVisible="False">
+            <TextBlock Classes="H" Tag="เมื่อมีตัวหนังสืออยู่ข้างใต้|When there is text underneath"/>
+            <CheckBox x:Name="JumpText" Theme="{StaticResource Switch}" Margin="0,4,0,0">
+              <StackPanel>
+                <TextBlock FontWeight="SemiBold" FontSize="14.5" Tag="กระโดดหนี|Jump away"/>
+                <TextBlock Classes="Note" Margin="0,2,0,0" Tag="เห็นตัวหนังสือแล้วตกใจนิดหน่อย จากนั้นกระโดดไปที่ว่างเมื่อเมาส์หยุดนิ่ง|Notices the text, looks a little surprised and jumps to a clear spot once your cursor rests"/>
+              </StackPanel>
+            </CheckBox>
+            <CheckBox x:Name="FadeText" Theme="{StaticResource Switch}" Margin="0,16,0,0">
+              <StackPanel>
+                <TextBlock FontWeight="SemiBold" FontSize="14.5" Tag="โปร่งใส|Turn see-through"/>
+                <TextBlock Classes="Note" Margin="0,2,0,0" Tag="ให้อ่านตัวหนังสือที่อยู่ข้างหลังได้|Lets you read the text behind the character"/>
+              </StackPanel>
+            </CheckBox>
+            <StackPanel x:Name="OpacityBox" Margin="0,10,0,0">
+              <DockPanel><TextBlock x:Name="OpacityText" DockPanel.Dock="Right" Foreground="{StaticResource Soft}"/><TextBlock Tag="ความทึบ|Opacity"/></DockPanel>
+              <Slider x:Name="Opacity" Minimum="10" Maximum="90" Margin="-9,4,-9,0"/>
+            </StackPanel>
+            <Border x:Name="LookBox" Background="{StaticResource Wash}" CornerRadius="12" Padding="14,11" Margin="0,16,0,0" IsVisible="False">
+              <StackPanel>
+                <TextBlock Classes="Note" Foreground="{StaticResource Ink}" FontSize="13" Tag="macOS ต้องให้คุณอนุญาตก่อน เปิด Cu-Cu-Cute-Cursor ใน การบันทึกหน้าจอ แล้วเปิดโปรแกรมนี้ใหม่|macOS needs your permission for this. Switch on Cu-Cu-Cute-Cursor under Screen Recording, then quit this app and open it again."/>
+                <Button x:Name="LookSettings" Theme="{StaticResource Plain}" Margin="0,10,0,0" HorizontalAlignment="Left" Tag="เปิดการตั้งค่าระบบ|Open System Settings"/>
+              </StackPanel>
+            </Border>
+            <TextBlock Classes="Note" Margin="0,16,0,0" TextWrapping="Wrap" Tag="โปรแกรมดูแค่ว่ามีตัวหนังสือตรงไหน ไม่อ่านและไม่เก็บข้อความ ถ้าปิดทั้งสองอย่างจะไม่ดูหน้าจอเลย|The app only looks for where text is; it never reads or keeps it. With both switched off it does not look at the screen at all."/>
+          </StackPanel>
+
+          <StackPanel x:Name="PagePose" IsVisible="False">
+            <WrapPanel x:Name="Poses" Margin="0,16,0,0"/>
+            <TextBlock x:Name="PoseHint" Classes="Note" FontSize="13.5" Margin="0,6,0,16" MinHeight="20"/>
+            <Grid>
+              <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/></Grid.ColumnDefinitions>
+              <UniformGrid x:Name="Compass" Columns="3" Width="138" Height="138" VerticalAlignment="Top"/>
+              <StackPanel Grid.Column="1" Margin="24,0,0,0">
+                <DockPanel><Button x:Name="Prev" Theme="{StaticResource Plain}" Content="‹" Width="38"/><Button x:Name="Play" Theme="{StaticResource Plain}" Width="92" Margin="6,0"/><Button x:Name="Next" Theme="{StaticResource Plain}" Content="›" Width="38"/>
+                  <TextBlock x:Name="FrameText" VerticalAlignment="Center" Margin="12,0,0,0" Foreground="{StaticResource Soft}"/></DockPanel>
+                <Slider x:Name="Scrub" Margin="-9,8,-9,8" IsSnapToTickEnabled="True" TickFrequency="1"/>
+                <StackPanel Orientation="Horizontal">
+                  <RadioButton x:Name="Sp0" Theme="{StaticResource Chip}" GroupName="sp" Content="0.25x"/><RadioButton x:Name="Sp1" Theme="{StaticResource Chip}" GroupName="sp" Content="0.5x"/><RadioButton x:Name="Sp2" Theme="{StaticResource Chip}" GroupName="sp" Content="1x" IsChecked="True"/>
+                </StackPanel>
+              </StackPanel>
+            </Grid>
+          </StackPanel>
+        </Grid>
+      </ScrollViewer>
+    </DockPanel>
+  </Grid>
+</Window>

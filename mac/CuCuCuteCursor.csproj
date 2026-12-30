@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The Mac version. Build it with mac/build.sh on a Mac. The characters, their behaviour, the drawings and the words come from ../src, the same files that the Windows version is made of. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>Cu-Cu-Cute-Cursor</AssemblyName>
+    <RootNamespace>MeowCursor</RootNamespace>
+    <Version>2.3.0</Version>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <DefineConstants>$(DefineConstants);MAC;PUBLIC_RELEASE</DefineConstants>
+    <DefineConstants Condition="'$(Checks)' == 'true'">$(DefineConstants);CHECKS</DefineConstants>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <NoWarn>$(NoWarn);CS0649;CS0169;CS0414;CA1416;SYSLIB0014</NoWarn>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <SelfContained Condition="'$(RuntimeIdentifier)' != ''">true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <DebugType>none</DebugType>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+    <StartupObject>MeowCursor.Program</StartupObject>
+    <AvaloniaNameGeneratorIsEnabled>false</AvaloniaNameGeneratorIsEnabled>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="12.2.2" />
+    <PackageReference Include="Avalonia.Desktop" Version="12.2.2" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.2" />
+    <PackageReference Include="Avalonia.Headless" Version="12.2.2" Condition="'$(Checks)' == 'true'" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="*.cs" Exclude="*Checks.cs" />
+    <Compile Include="*Checks.cs;../tests/Tests.cs" Condition="'$(Checks)' == 'true'" />
+    <Compile Include="../src/Brain.cs;../src/Motion.cs;../src/Live.cs;../src/Look.cs;../src/Overlay.cs;../src/Fx.cs;../src/Toys.cs;../src/Settings.cs;../src/Voice.cs;../src/Reading.cs;../src/Pointer.cs;../src/Words.cs" LinkBase="shared" />
+    <EmbeddedResource Include="../assets/*3d.bin;../assets/voice.bin;../assets/momonga-iyada.wav" LogicalName="%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../web/icon.png" LogicalName="icon.png" />
+  </ItemGroup>
+</Project>

@@ -8,13 +8,16 @@ namespace MeowCursor
 {
     /// <summary>Swaps the Windows arrow for a red laser dot or a little pencil. It stays a real hardware pointer, so it never lags and always clicks true.
     /// Text, resize and other helpful pointers are left alone. A second tiny process puts everything back if this one dies.</summary>
-    static class Pointer
+    static partial class Pointer
     {
+#if !MAC                                     // mac/MacPointer.cs does this part on a Mac
         const uint Arrow = 32512, Wait = 32514, Hand = 32649, AppStarting = 32650, SPI_SETCURSORS = 0x57;
         static PointerStyle style; static Process guard; static readonly object gate = new object();
+#endif
         /// <summary>What a pencil comes with: a small hat over links, stars while Windows is busy.</summary>
         public enum Extra { None, Hat, Stars }
 
+#if !MAC
         public static PointerStyle Style
         {
             get { return style; }
@@ -43,6 +46,7 @@ namespace MeowCursor
             try { using (var p = Process.GetProcessById(pid)) p.WaitForExit(); } catch (ArgumentException) { }
             Restore();
         }
+#endif
 
         public static Bitmap Draw(int size, bool ring)
         {
@@ -101,6 +105,7 @@ namespace MeowCursor
         static void Fill(Graphics g, Color c, params float[] xy) { var pts = new PointF[xy.Length / 2]; for (int i = 0; i < pts.Length; i++) pts[i] = new PointF(xy[2 * i], xy[2 * i + 1]); using (var b = new SolidBrush(c)) g.FillPolygon(b, pts); }
         static void Spot(Graphics g, Color c, float x, float y, float r) { using (var b = new SolidBrush(c)) g.FillEllipse(b, x - r, y - r, 2 * r, 2 * r); }
 
+#if !MAC
         static IntPtr ToCursor(Bitmap b, int x, int y)
         {
             IntPtr icon = b.GetHicon(); ICONINFO i; Native.GetIconInfo(icon, out i);
@@ -109,5 +114,6 @@ namespace MeowCursor
             Native.DeleteObject(i.hbmColor); Native.DeleteObject(i.hbmMask); Native.DestroyIcon(icon);
             return cur;
         }
+#endif
     }
 }
