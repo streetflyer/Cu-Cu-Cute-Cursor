@@ -1,0 +1,11 @@
+name: Mac
+on:
+  push:
+    branches: [mac-version]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: macos-15
+    steps:
+      - run: sw_vers; uname -m; dotnet --list-sdks
