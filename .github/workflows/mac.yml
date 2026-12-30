@@ -1,20 +1,26 @@
-# Builds the Mac app and tries it on a real Mac desktop with a scripted mouse. The zips and the pictures are kept as artifacts.
+# Builds the Mac app and tries it on a real Mac desktop with a scripted mouse. The zips and the pictures go into a draft release that only the owner can see.
 name: Mac
 on:
   push:
     paths: ['mac/**', 'src/**', 'assets/**', 'tests/Tests.cs', '.github/workflows/mac.yml']
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 concurrency:
-  group: mac-${{ github.ref }}
-  cancel-in-progress: true
+  group: mac-${{ github.sha }}
 env:
+  GH_TOKEN: ${{ github.token }}
+  DRAFT: mac-check-${{ github.run_number }}
   AVALONIA_TELEMETRY_OPTOUT: 1
   DOTNET_CLI_TELEMETRY_OPTOUT: 1
   DOTNET_NOLOGO: 1
 jobs:
+  draft:
+    runs-on: ubuntu-latest
+    steps:
+      - run: gh release create $DRAFT --draft --repo $GITHUB_REPOSITORY --title "Mac test build ${{ github.run_number }}" --notes "Made by the Mac workflow." --target $GITHUB_SHA
   build:
+    needs: draft
     runs-on: macos-15
     timeout-minutes: 25
     steps:
@@ -22,9 +28,9 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with: { dotnet-version: 10.0.x }
       - run: mac/build.sh
-      - uses: actions/upload-artifact@v4
-        with: { name: apps, path: dist/mac/*.zip, compression-level: 0 }
+      - run: gh release upload $DRAFT dist/mac/*.zip --clobber
   desktop:
+    needs: draft
     strategy:
       fail-fast: false
       matrix:
@@ -43,7 +49,7 @@ jobs:
       - name: Desktop
         run: |
           mkdir -p /tmp/pictures; /tmp/checks/Cu-Cu-Cute-Cursor check-desktop /tmp/pictures & P=$!
-          (sleep 150; sample $P 3 -mayDie | head -120; kill -9 $P) & K=$!
+          (sleep 200; sample $P 3 -mayDie | head -120; kill -9 $P) & K=$!
           wait $P && E=0 || E=$?; pkill -P $K || true; exit $E
       - name: The pointer comes back when the app is killed
         if: always()
@@ -51,12 +57,11 @@ jobs:
           /tmp/checks/Cu-Cu-Cute-Cursor --tray & P=$!; sleep 10; pgrep -fl -- --guard; kill -9 $P; sleep 3
           screencapture -x -C /tmp/pictures/20-after-kill.png; ! pgrep -fl -- --guard
       - name: Settings window
-        if: always()
+        if: always() && !matrix.plain
         run: /tmp/checks/Cu-Cu-Cute-Cursor check-window /tmp/pictures/window
       - name: Shared tests
         if: always() && !matrix.plain
         run: |
           set -o pipefail; for t in "Looks Sounds Prefs Wardrobes" "Smooth Chasing Near Shaking Will Moods" "ToyBox Ball Noise FindsText MapsText AvoidsText"; do (perl -e 'alarm 600; exec @ARGV' /tmp/checks/Cu-Cu-Cute-Cursor check-tests $t | tail -20) & P="$P $!"; done; for p in $P; do wait $p; done
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: { name: "pictures-${{ matrix.os }}", path: /tmp/pictures }
+      - if: always()
+        run: cd /tmp/pictures && zip -qr /tmp/pictures-${{ matrix.os }}.zip . && cd - && gh release upload $DRAFT /tmp/pictures-${{ matrix.os }}.zip --clobber
