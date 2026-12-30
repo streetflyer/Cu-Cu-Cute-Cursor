@@ -25,18 +25,20 @@ namespace MeowCursor
         static async Task Tool(string file, params string[] args) { try { var i = new ProcessStartInfo(file) { UseShellExecute = false }; foreach (var a in args) i.ArgumentList.Add(a); using (var p = Process.Start(i)) { var done = p.WaitForExitAsync(); if (await Task.WhenAny(done, Task.Delay(20000)) != done) { p.Kill(); Console.WriteLine("  slow: " + file); } } } catch (Exception e) { Console.WriteLine("  " + file + ": " + e.Message); } }
         static double Near(Overlay o) { var p = Mac.Mouse(); return Math.Sqrt(Math.Pow(o.Brain.X - p.X, 2) + Math.Pow(o.Brain.Y - p.Y, 2)) / 88; }
 
+        static readonly Stopwatch since = Stopwatch.StartNew(); static void Say(string s) { Console.WriteLine("  " + since.ElapsedMilliseconds + " ms: " + s); }
         static int failed; static void Check(bool ok, string what) { Console.WriteLine((ok ? "  ok    " : "  FAIL  ") + what); if (!ok) failed++; }
         public static int Run(string dir)
         {
-            Directory.CreateDirectory(Path.GetDirectoryName(Settings.DefaultPath)); new Settings { Character = "rera", Thai = false, FanPointer = PointerStyle.Pencil }.Save(Settings.DefaultPath); int code = 1;
+            Directory.CreateDirectory(Path.GetDirectoryName(Settings.DefaultPath)); new Settings { Character = "rera", Thai = false, Shading = Environment.GetEnvironmentVariable("PLAIN") == null, FanPointer = PointerStyle.Pencil }.Save(Settings.DefaultPath); int code = 1; Say("setting up");
+            using (var studio = new Studio(Body.FromResource())) { Say("graphics: " + Marshal.PtrToStringUTF8(GL.glGetString(0x1F01)) + ", " + Marshal.PtrToStringUTF8(GL.glGetString(0x1F02))); var m = new Motion(Body.FromResource()); m.Preview(.05, "idle", 0, 0, 0); foreach (bool shading in new[] { false, true }) for (int i = 0; i < 3; i++) { studio.Draw(m, new Settings().ActiveCoat, 150, 0, 0, false, shading); Say("a picture, shading " + shading); } }
             var b = Program.Build().AfterSetup(delegate { DispatcherTimer.RunOnce(async delegate { try { await Script(dir); } catch (Exception e) { Check(false, e.ToString()); } Console.WriteLine(failed + " failed"); code = failed == 0 ? 0 : 1; ((Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime)Application.Current.ApplicationLifetime).Shutdown(code); }, TimeSpan.FromSeconds(3)); });
             b.StartWithClassicDesktopLifetime(new string[0], ShutdownMode.OnExplicitShutdown); return code;
         }
         static async Task Script(string dir)
         {
-            var app = (App)Application.Current; var o = app.Overlay; Func<string, Task> shot = n => Tool("/usr/sbin/screencapture", "-x", "-C", Path.Combine(dir, n + ".png")); Action sync = delegate { app.Overlay.Apply(app.Settings); if (app.Main != null) app.Main.Sync(); };
+            Say("running"); var app = (App)Application.Current; var o = app.Overlay; Func<string, Task> shot = n => Tool("/usr/sbin/screencapture", "-x", "-C", Path.Combine(dir, n + ".png")); Action sync = delegate { app.Overlay.Apply(app.Settings); if (app.Main != null) app.Main.Sync(); };
             foreach (var x in Mac.Screens()) Console.WriteLine("  screen " + x.Id + ": " + x.All.X + "," + x.All.Y + " " + x.All.W + "x" + x.All.H + " work " + x.Work.X + "," + x.Work.Y + " " + x.Work.W + "x" + x.Work.H + " scale " + x.Scale + " notch " + x.Notch);
-            Check(app.Main != null && app.Main.IsVisible, "the settings window is open"); Check(o.Error == null, "no trouble so far: " + o.Error); int n = o.Pictures; await Task.Delay(3000); Console.WriteLine("  " + (o.Pictures - n) / 3.0 + " pictures a second, in step with the monitor: " + o.InStep); Check(o.Pictures - n > 30, "it keeps drawing"); await shot("1-start");
+            Check(app.Main != null && app.Main.IsVisible, "the settings window is open"); Check(o.Error == null, "no trouble so far: " + o.Error); int n = o.Pictures; await Task.Delay(3000); Console.WriteLine("  " + Mac.Beat.Cost * 1000 + " ms for a picture"); Console.WriteLine("  " + (o.Pictures - n) / 3.0 + " pictures a second, in step with the monitor: " + o.InStep); Check(o.Pictures - n > 30, "it keeps drawing"); await shot("1-start");
             foreach (var tab in new[] { "TabLook", "TabHow", "TabText", "TabPose" }) { app.Main.Open(tab); await Task.Delay(700); await shot("2-" + tab); } app.Main.Open("TabCat");
 
             await Glide(250, 350, 1); for (int i = 0; i < 20 && Near(o) > 1.6; i++) await Task.Delay(100); Check(Near(o) < 1.6, "she follows the pointer, " + Near(o).ToString("0.0") + " of her heights away"); await shot("3-follows");

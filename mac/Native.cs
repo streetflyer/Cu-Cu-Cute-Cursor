@@ -111,7 +111,14 @@ namespace MeowCursor
             [UnmanagedCallersOnly] static void Perform(IntPtr info) { Call(); }
             [UnmanagedCallersOnly] static void Tick(IntPtr timer, IntPtr info) { Call(); }
             [UnmanagedCallersOnly] static int Vsync(IntPtr link, IntPtr now, IntPtr at, ulong flags, IntPtr also, IntPtr user) { var s = source; if (s != IntPtr.Zero) { CFRunLoopSourceSignal(s); CFRunLoopWakeUp(loop); } return 0; }
-            static void Call() { var a = act; if (a == null) return; var pool = objc_autoreleasePoolPush(); try { a(); } finally { objc_autoreleasePoolPop(pool); } }
+            static long free;                            // until then the rest of the app has its turn, so that a slow graphics card never freezes the menu or the window
+            static void Call()
+            {
+                var a = act; if (a == null) return; long from = System.Diagnostics.Stopwatch.GetTimestamp(); if (from < free) return; var pool = objc_autoreleasePoolPush();
+                try { a(); } finally { objc_autoreleasePoolPop(pool); long now = System.Diagnostics.Stopwatch.GetTimestamp(), took = now - from; Cost = took / (double)System.Diagnostics.Stopwatch.Frequency; if (Cost > .012) free = now + took / 2; }
+            }
+            /// <summary>Seconds that the last picture took.</summary>
+            public static double Cost;
             /// <summary>seconds: 0 keeps step with this monitor.</summary>
             public void Pace(double seconds, uint screen)
             {

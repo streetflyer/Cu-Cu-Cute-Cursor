@@ -26,7 +26,7 @@ namespace MeowCursor
         readonly Settings s; readonly Dictionary<string, Body> cast; Body body; readonly Motion motion; readonly Studio studio; readonly Action changed; readonly List<Button> toyButtons = new List<Button>();
         readonly Dictionary<string, RadioButton> poseButtons = new Dictionary<string, RadioButton>(); readonly List<RadioButton> compass = new List<RadioButton>(), chars = new List<RadioButton>(); readonly Dictionary<string, CheckBox> dittoChecks = new Dictionary<string, CheckBox>();
         readonly Image cat; WriteableBitmap surface; Gdi.Bitmap canvas; Gdi.Graphics gfx; readonly Action<string> request;
-        int priorDir, dir = 7; bool cueWiggle, playing = true, loading = true, scrubbing, dragging, moved, asked; string anim = "sit_loop", dittoPreview = "ditto";
+        int priorDir, dir = 7; bool cueWiggle, playing = true, loading = true, scrubbing, dragging, moved, asked; string anim = "sit_loop", dittoPreview = "ditto", tab = "TabCat";         // tab: the open one; while tabs change, two of them are checked for a moment
         double t, clock, speed = 1, petting, poofAt = -9, angle = -Math.PI / 4, aim = -Math.PI / 4, spin, dragAim; TimeSpan last; Point dragFrom;
 
         readonly Dictionary<string, Control> found = new Dictionary<string, Control>();
@@ -48,7 +48,7 @@ namespace MeowCursor
             F<Button>("CreditOriginal").Click += delegate { Program.OpenUrl(Settings.OriginalUrl); }; F<Button>("CreditAuthor").Click += delegate { Program.OpenUrl(Settings.AuthorXUrl); };
             F<Button>("LookSettings").Click += delegate { Program.OpenUrl("x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture"); };
 
-            foreach (var n in new[] { "TabCat", "TabLook", "TabHow", "TabText", "TabPose" }) { var tab = n; F<RadioButton>(n).IsCheckedChanged += delegate { if (On(tab)) ShowTab(); }; }
+            foreach (var n in new[] { "TabCat", "TabLook", "TabHow", "TabText", "TabPose" }) { var to = n; F<RadioButton>(n).IsCheckedChanged += delegate { if (On(to)) { tab = to; ShowTab(); } }; }
             Bind("DarkLink", delegate(bool v) { s.DarkLink = v; }); Bind("Enabled", delegate(bool v) { s.Enabled = v; }); Bind("Shading", delegate(bool v) { s.Shading = v; }); Bind("HideFull", delegate(bool v) { s.HideFullscreen = v; }); Bind("AutoStart", Program.SetAutoStart);
             Bind("JumpText", delegate(bool v) { s.JumpOffText = v; AskToLook(s); }); Bind("FadeText", delegate(bool v) { s.FadeOnText = v; AskToLook(s); }); Bind("Toys", delegate(bool v) { s.Toys = v; }); Bind("Sound", delegate(bool v) { s.Sound = v; });
             F<Button>("Hear").Click += delegate { ask("meow"); };
@@ -66,10 +66,11 @@ namespace MeowCursor
                 if (!dragging) return; double dx = e.GetPosition(stage).X - dragFrom.X; if (Math.Abs(dx) > 6) moved = true;
                 if (moved) { aim = dragAim + dx / 70; dir = ((int)Math.Round(aim / (Math.PI / 4)) % 8 + 8) % 8; compass[dir].IsChecked = true; }
             };
-            stage.PointerReleased += delegate(object o, PointerReleasedEventArgs e) { if (dragging && !moved && !On("TabPose")) { petting = 3; t = 0; } dragging = false; e.Pointer.Capture(null); };
+            stage.PointerReleased += delegate(object o, PointerReleasedEventArgs e) { if (dragging && !moved && tab != "TabPose") { petting = 3; t = 0; } dragging = false; e.Pointer.Capture(null); };
             Sync();
         }
-        protected override void OnOpened(EventArgs e) { base.OnOpened(e); if (!asked) { asked = true; RequestAnimationFrame(Frame); } }
+        public bool Still;                               // for the tests: Tick only when told to
+        protected override void OnOpened(EventArgs e) { base.OnOpened(e); if (!asked && !Still) { asked = true; RequestAnimationFrame(Frame); } }
         void Frame(TimeSpan now) { if (IsVisible) { Tick(now); RequestAnimationFrame(Frame); } else asked = false; }
         /// <summary>macOS wants to be asked before a program may look at the screen, which both text options need.</summary>
         public static void AskToLook(Settings s) { if ((s.JumpOffText || s.FadeOnText) && OperatingSystem.IsMacOS() && !Mac.MayLook) Mac.AskToLook(); }
@@ -114,8 +115,8 @@ namespace MeowCursor
 
         void ShowTab()
         {
-            foreach (var n in new[] { "Cat", "How", "Look", "Text", "Pose" }) F<StackPanel>("Page" + n).IsVisible = On("Tab" + n);
-            petting = 0; playing = true; SetAnim(On("TabPose") || On("TabLook") ? "idle" : "sit_loop"); if (On("TabLook")) SetDir(0); Texts();
+            foreach (var n in new[] { "Cat", "How", "Look", "Text", "Pose" }) F<StackPanel>("Page" + n).IsVisible = tab == "Tab" + n;
+            petting = 0; playing = true; SetAnim(tab == "TabPose" || (tab == "TabLook") ? "idle" : "sit_loop"); if ((tab == "TabLook")) SetDir(0); Texts();
         }
 
         static Control Pictured(Gdi.Bitmap b, double height, double gap, double size, bool strong)
@@ -192,7 +193,7 @@ namespace MeowCursor
         public void Tick(TimeSpan now)
         {
             double dt = Math.Max(.001, Math.Min(.1, (now - last).TotalSeconds)); last = now; if (WindowState == WindowState.Minimized) return;
-            clock += dt; bool poses = On("TabPose"); if (petting > 0) petting -= dt; var a = body.Clips[petting > 0 && !poses && body.Clips.ContainsKey("purr") ? "purr" : anim];
+            clock += dt; bool poses = (tab == "TabPose"); if (petting > 0) petting -= dt; var a = body.Clips[petting > 0 && !poses && body.Clips.ContainsKey("purr") ? "purr" : anim];
             bool turning = anim == "hipdance" && t == 0 && Math.Abs(Motion.Wrap(aim - angle)) > .025; if ((playing || !poses) && !turning) t += dt * a.Fps * (poses ? speed : 1);
             if (cueWiggle && poses && playing && t >= .12 * a.Frames) { cueWiggle = false; if (s.Sound && s.Volume > 0) request("preview-iyada"); }
             if (t >= a.Frames + (a.Loop ? 0 : a.Fps * .6)) t = a.Loop ? t % a.Frames : 0;         // one-shots pause briefly, then replay
@@ -204,7 +205,7 @@ namespace MeowCursor
                 if (canvas != null) { gfx.Dispose(); canvas.Dispose(); } canvas = new Gdi.Bitmap(w, h); gfx = Gdi.Graphics.FromImage(canvas);
                 surface = new WriteableBitmap(new PixelSize(w, h), new Vector(96 * k, 96 * k), PixelFormat.Bgra8888, AlphaFormat.Premul); cat.Source = surface; F<Ellipse>("Floor").RenderTransform = new TranslateTransform(0, 440 * .24 - 14);
             }
-            Motion.Spring(ref angle, ref spin, aim, 12, dt); motion.Preview(dt, a.Name, Math.Min(t, a.Loop ? t : a.Frames - 1), angle, spin); float u = (float)((On("TabLook") ? 236 : 192) * k);       // closer by while dressing
+            Motion.Spring(ref angle, ref spin, aim, 12, dt); motion.Preview(dt, a.Name, Math.Min(t, a.Loop ? t : a.Frames - 1), angle, spin); float u = (float)(((tab == "TabLook") ? 236 : 192) * k);       // closer by while dressing
             string id = s.Character == "ditto" ? dittoPreview : s.Character; var pic = studio.Draw(motion, s.CoatFor(id), u, 0, 0, s.Character == "ditto" && dittoPreview != "ditto", s.Shading);
             gfx.Clear(Gdi.Color.Transparent); Fx.Magic(gfx, motion, clock, w / 2, floor, u); gfx.DrawImageUnscaled(pic, w / 2 - studio.AX, floor - studio.AY); Fx.Draw(gfx, a.Name, Math.Min(t, a.Frames - .01), a.Frames, motion, clock, w / 2, floor, u);
             float poof = (float)((clock - poofAt) / .48); if (poof > 0f && poof < 1f) Fx.DrawPoof(gfx, poof, w / 2, floor, u); gfx.Flush();
