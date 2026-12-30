@@ -16,13 +16,26 @@ namespace MeowCursor
         {
             Directory.CreateDirectory(dir); int step = 0; Mac.Send(Mac.Class("NSApplication"), "sharedApplication");
             Action<string> shot = delegate(string n) { foreach (var at in new[] { new[] { 600.0, 400.0 }, new[] { 300.0, 12.0 } }) { Go(at[0], at[1]); using (var p = Process.Start("/usr/sbin/screencapture", "-x -C " + Path.Combine(dir, (++step).ToString("00") + "-" + n + ".png"))) p.WaitForExit(); } };
-            Console.WriteLine("  possible " + Possible + " " + Trouble); int c = connection(); var copy = (delegate* unmanaged<int, IntPtr, Size2*, CGPoint*, nuint*, double*, IntPtr*, int>)Symbol("CGSCopyRegisteredCursorImages", "SLSCopyRegisteredCursorImages"); var drop = (delegate* unmanaged<int, IntPtr, byte, int>)Symbol("CGSRemoveRegisteredCursor", "SLSRemoveRegisteredCursor");
-            Console.WriteLine("  copy " + (copy != null) + ", drop " + (drop != null) + ", core copy " + (Symbol("CoreCursorCopyImages") != IntPtr.Zero));
-            var names = new[] { "com.apple.coregraphics.Arrow", "com.apple.coregraphics.ArrowS", "com.apple.coregraphics.ArrowCtx", "com.apple.coregraphics.Wait", "com.apple.coregraphics.IBeam", "com.apple.cursor.4", "com.apple.cursor.13" };
-            Action<string> list = delegate(string when) { foreach (var name in names) { var n = Marshal.StringToCoTaskMemUTF8(name); Size2 s = default(Size2); CGPoint h = default(CGPoint); nuint f = 0; double d = 0; IntPtr a = IntPtr.Zero; int e = copy == null ? -1 : copy(c, n, &s, &h, &f, &d, &a); Console.WriteLine("  " + when + " " + name + ": error " + e + (e == 0 ? ", " + s.W + "x" + s.H + " at " + h.X + "," + h.Y + ", frames " + f + " each " + d + " s, images " + (a == IntPtr.Zero ? 0 : (int)Mac.Send(a, "count")) : "")); } };
-            list("before"); shot("before"); Style = PointerStyle.Pencil; Console.WriteLine("  trouble " + Trouble); list("pencil"); shot("pencil"); Console.WriteLine("  forget: " + forget(c)); list("forgotten"); shot("forgotten");
-            if (drop != null) foreach (var name in names) Console.WriteLine("  drop " + name + ": " + drop(c, Marshal.StringToCoTaskMemUTF8(name), 0)); list("dropped"); shot("dropped");
-            style = PointerStyle.Normal; Style = PointerStyle.Laser; shot("laser"); if (drop != null) foreach (var name in names) drop(c, Marshal.StringToCoTaskMemUTF8(name), 1); forget(c); list("dropped hard"); shot("dropped-hard"); return 0;
+            Func<string> all = delegate { var t = ""; foreach (var name in new[] { "Arrow", "ArrowS", "ArrowCtx", "Wait", "IBeam" }) t += State("com.apple.coregraphics." + name); foreach (var name in core) t += State(name); return t; };
+            Console.WriteLine("  possible " + Possible + " " + Trouble); string before = all(), now; int failed = 0; Action<bool, string> check = delegate(bool ok, string what) { Console.WriteLine((ok ? "  ok    " : "  FAIL  ") + what); if (!ok) failed++; };
+            Console.WriteLine(before); shot("before");
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "explore") > 0)
+            {
+                var get = (delegate* unmanaged<int, float*, int>)Symbol("CGSGetCursorScale", "SLSGetCursorScale"); var set = (delegate* unmanaged<int, float, int>)Symbol("CGSSetCursorScale", "SLSSetCursorScale"); int c = connection(); float size = 0; Console.WriteLine("  scale " + (get == null ? -1 : get(c, &size)) + " " + size + " " + (set != null));
+                Action nudge = delegate { float was = 0; if (get == null || set == null || get(c, &was) != 0) return; Console.WriteLine("  nudge " + set(c, was + .3f) + " " + set(c, was)); };
+                Action click = delegate { foreach (uint t in new uint[] { 1, 2 }) { var e = CGEventCreateMouseEvent(IntPtr.Zero, t, new CGPoint(600, 400), 0); CGEventPost(0, e); Mac.CFRelease(e); Thread.Sleep(100); } };
+                Action open = delegate { using (var p = Process.Start("/usr/bin/open", "/Applications")) p.WaitForExit(); Thread.Sleep(4000); };
+                Style = PointerStyle.Pencil; shot("a-pencil"); Go(600, 400); click(); shot("b-clicked"); nudge(); shot("c-nudged"); open(); shot("d-finder-window");
+                Put("com.apple.cursor.0", PointerStyle.Pencil, Extra.None); shot("e-core-zero"); nudge(); shot("f-core-zero-nudged"); Style = PointerStyle.Normal; shot("g-normal"); nudge(); shot("h-normal-nudged");
+                Style = PointerStyle.Laser; nudge(); Process.Start("/usr/bin/open", "-a TextEdit").WaitForExit(); Thread.Sleep(3000); shot("i-laser-other-app"); Style = PointerStyle.Normal; nudge(); shot("j-normal-again"); check(all() == before, "the normal pointer is back"); return failed;
+            } Style = PointerStyle.Pencil; shot("pencil"); check(all() != before && Trouble == null, "the pencil is there " + Trouble); Style = PointerStyle.Laser; shot("laser"); Style = PointerStyle.Normal; shot("normal"); now = all(); check(now == before, "the normal pointer is back"); if (now != before) Console.WriteLine(now);
+            Style = PointerStyle.Pencil; Style = PointerStyle.Normal; now = all(); check(now == before, "and back a second time"); foreach (var n in named) check(!Exists(Kept + n), "nothing is left behind of " + n);
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "die") > 0) { Style = PointerStyle.Laser; Process.GetCurrentProcess().Kill(); } return failed;
+        }
+        static string State(string name)
+        {
+            var n = Marshal.StringToCoTaskMemUTF8(name); var s = default(Size2); var h = default(CGPoint); nuint f = 0; double d = 0; var a = IntPtr.Zero; int e = look(connection(), n, &s, &h, &f, &d, &a);
+            string t = "  " + name + ": " + (e != 0 ? "error " + e : s.W + "x" + s.H + " at " + h.X + "," + h.Y + ", " + f + " frames of " + d.ToString("0.000") + " s, " + (int)Mac.Send(a, "count") + " images") + "\n"; if (a != IntPtr.Zero) Mac.CFRelease(a); return t;
         }
     }
 }

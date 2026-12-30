@@ -13,7 +13,12 @@ namespace MeowCursor
         static PointerStyle style; static Process guard; static bool looked;
         static delegate* unmanaged<int> connection;
         static delegate* unmanaged<int, IntPtr, byte, byte, Size2, CGPoint, nuint, double, IntPtr, int*, int> register;
+        static delegate* unmanaged<int, IntPtr, Size2*, CGPoint*, nuint*, double*, IntPtr*, int> look;
+        static delegate* unmanaged<int, IntPtr, byte, int> drop;
         static delegate* unmanaged<int, int> forget;
+        // macOS can forget the core pointers by itself. The named ones it can't: those are copied first, inside the pointer server, so that the helper process can put them back too
+        static readonly string[] named = { "com.apple.coregraphics.Arrow", "com.apple.coregraphics.ArrowS", "com.apple.coregraphics.Wait" }, core = { "com.apple.cursor.4", "com.apple.cursor.13" };
+        const string Kept = "cu-cu-cute-cursor.";
         public static string Trouble;                    // why the pointer could not be changed, or null
 
         static IntPtr Symbol(params string[] names)
@@ -30,11 +35,12 @@ namespace MeowCursor
                 if (!OperatingSystem.IsMacOS()) return false;
                 if (!looked)
                 {
-                    looked = true; connection = (delegate* unmanaged<int>)Symbol("CGSMainConnectionID", "SLSMainConnectionID"); forget = (delegate* unmanaged<int, int>)Symbol("CoreCursorUnregisterAll");
+                    looked = true; connection = (delegate* unmanaged<int>)Symbol("CGSMainConnectionID", "SLSMainConnectionID"); forget = (delegate* unmanaged<int, int>)Symbol("CoreCursorUnregisterAll"); drop = (delegate* unmanaged<int, IntPtr, byte, int>)Symbol("CGSRemoveRegisteredCursor", "SLSRemoveRegisteredCursor");
+                    look = (delegate* unmanaged<int, IntPtr, Size2*, CGPoint*, nuint*, double*, IntPtr*, int>)Symbol("CGSCopyRegisteredCursorImages", "SLSCopyRegisteredCursorImages");
                     register = (delegate* unmanaged<int, IntPtr, byte, byte, Size2, CGPoint, nuint, double, IntPtr, int*, int>)Symbol("CGSRegisterCursorWithImages", "SLSRegisterCursorWithImages");
-                    if (connection == null || register == null || forget == null) Trouble = "missing: " + (connection == null ? "connection " : "") + (register == null ? "register " : "") + (forget == null ? "forget" : "");
+                    if (connection == null || register == null || forget == null || look == null || drop == null) Trouble = "missing: " + (connection == null ? "connection " : "") + (register == null ? "register " : "") + (forget == null ? "forget " : "") + (look == null ? "look " : "") + (drop == null ? "drop" : "");
                 }
-                return connection != null && register != null && forget != null;
+                return connection != null && register != null && forget != null && look != null && drop != null;
             }
         }
 
@@ -46,13 +52,12 @@ namespace MeowCursor
                 if (value == style) return; if (value == PointerStyle.Normal) { Restore(); return; }
                 if (!Possible) { style = value; return; }
                 if (guard == null || guard.HasExited) guard = Process.Start(new ProcessStartInfo(Environment.ProcessPath, "--guard " + Environment.ProcessId) { UseShellExecute = false });
-                if (style != PointerStyle.Normal) forget(connection()); style = value; var pool = Mac.objc_autoreleasePoolPush();
+                style = value; var pool = Mac.objc_autoreleasePoolPush();
                 try
                 {
-                    // the arrow and its newer twin; the hand over links; the two that mean "wait"
-                    foreach (var n in new[] { "com.apple.coregraphics.Arrow", "com.apple.coregraphics.ArrowS" }) Put(n, value, Extra.None);
-                    Put("com.apple.cursor.13", value, Extra.Hat);
-                    foreach (var n in new[] { "com.apple.coregraphics.Wait", "com.apple.cursor.4" }) Put(n, value, Extra.Stars);
+                    // the arrow and its newer twin, the one that means "wait"; then the core ones: wait, and the hand over links
+                    foreach (var n in named) if (Exists(Kept + n) || Copy(n, Kept + n)) Put(n, value, n.EndsWith("Wait") ? Extra.Stars : Extra.None);
+                    foreach (var n in core) Put(n, value, n.EndsWith("13") ? Extra.Hat : Extra.Stars);
                 }
                 finally { Mac.objc_autoreleasePoolPop(pool); }
             }
@@ -64,13 +69,25 @@ namespace MeowCursor
             var n = Marshal.StringToCoTaskMemUTF8(name); int seed = 0;
             int e = register(connection(), n, 1, 1, new Size2 { W = size, H = size }, new CGPoint(hot, hot), 1, 0, images, &seed); if (e != 0) Trouble = name + ": " + e; Marshal.FreeCoTaskMem(n);
         }
-        public static void Restore() { bool was = style != PointerStyle.Normal; style = PointerStyle.Normal; if (was && Possible) forget(connection()); }
+        static bool Exists(string name) { return Copy(name, null); }
+        /// <summary>Copies a registered pointer to another name. False when there is none.</summary>
+        static bool Copy(string from, string to)
+        {
+            IntPtr a = Marshal.StringToCoTaskMemUTF8(from), b = to == null ? IntPtr.Zero : Marshal.StringToCoTaskMemUTF8(to), images = IntPtr.Zero; var size = default(Size2); var hot = default(CGPoint); nuint frames = 0; double each = 0; int seed = 0;
+            bool ok = look(connection(), a, &size, &hot, &frames, &each, &images) == 0 && images != IntPtr.Zero; if (ok && to != null) { int e = register(connection(), b, 1, 1, size, hot, frames, each, images, &seed); if (e != 0) { ok = false; Trouble = to + ": " + e; } }
+            if (images != IntPtr.Zero) Mac.CFRelease(images); Marshal.FreeCoTaskMem(a); if (b != IntPtr.Zero) Marshal.FreeCoTaskMem(b); return ok;
+        }
+        public static void Restore() { bool was = style != PointerStyle.Normal; style = PointerStyle.Normal; if (was && Possible) PutBack(); }
+        static void PutBack()
+        {
+            forget(connection()); foreach (var n in named) if (Copy(Kept + n, n)) { var k = Marshal.StringToCoTaskMemUTF8(Kept + n); drop(connection(), k, 0); Marshal.FreeCoTaskMem(k); }
+        }
 
         /// <summary>Runs in the helper process: wait for the character to leave, then bring the normal pointer back.</summary>
         public static void Guard(int pid)
         {
             try { using (var p = Process.GetProcessById(pid)) p.WaitForExit(); } catch (ArgumentException) { }
-            if (Possible) forget(connection());
+            if (Possible) PutBack();
         }
     }
 }
