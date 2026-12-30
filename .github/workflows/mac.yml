@@ -48,11 +48,11 @@ jobs:
           mkdir -p /tmp/pictures; /tmp/checks/Cu-Cu-Cute-Cursor check-desktop /tmp/pictures > /tmp/pictures/desktop.txt 2>&1 & P=$!
           (sleep 200; sample $P 3 -mayDie | head -200 >> /tmp/pictures/desktop.txt; kill -9 $P) & K=$!
           wait $P && E=0 || E=$?; pkill -P $K || true; cat /tmp/pictures/desktop.txt; exit $E
-      - name: The pointer comes back when the app is killed
+      - name: Pointer, also when the app is killed
         if: always()
         run: |
-          /tmp/checks/Cu-Cu-Cute-Cursor --tray & P=$!; sleep 10; pgrep -fl -- --guard; kill -9 $P; sleep 3
-          screencapture -x -C /tmp/pictures/20-after-kill.png; ! pgrep -fl -- --guard
+          app=/tmp/checks/Cu-Cu-Cute-Cursor; $app check-pointer /tmp/pictures/pointer > /tmp/pictures/pointer.txt && E=0 || E=1; $app check-pointer /tmp/pictures/killed state > /tmp/before; $app check-pointer /tmp/pictures/killed die || true; sleep 3
+          $app check-pointer /tmp/pictures/killed state > /tmp/after; screencapture -x -C /tmp/pictures/killed/after.png; cat /tmp/pictures/pointer.txt; diff /tmp/before /tmp/after && echo back after the kill; ! pgrep -fl -- --guard; exit $E
       - name: Settings window
         if: always() && matrix.os != 'macos-15-intel'
         run: /tmp/checks/Cu-Cu-Cute-Cursor check-window /tmp/pictures/window
