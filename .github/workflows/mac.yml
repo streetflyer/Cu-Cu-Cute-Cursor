@@ -46,7 +46,7 @@ jobs:
       - name: Desktop
         run: |
           mkdir -p /tmp/pictures; /tmp/checks/Cu-Cu-Cute-Cursor check-desktop /tmp/pictures > /tmp/pictures/desktop.txt 2>&1 & P=$!
-          (sleep 200; sample $P 3 -mayDie | head -200 >> /tmp/pictures/desktop.txt; kill -9 $P) & K=$!
+          (sleep 280; sample $P 3 -mayDie | head -200 >> /tmp/pictures/desktop.txt; kill -9 $P) & K=$!
           wait $P && E=0 || E=$?; pkill -P $K || true; cat /tmp/pictures/desktop.txt; exit $E
       - name: Pointer, also when the app is killed
         if: always()

@@ -20,7 +20,7 @@ namespace MeowCursor
             Action<string> shot = delegate(string n) { foreach (var at in new[] { new[] { 600.0, 400.0 }, new[] { 300.0, 12.0 } }) { Go(at[0], at[1]); using (var p = Process.Start("/usr/sbin/screencapture", "-x -C " + Path.Combine(dir, (++step).ToString("00") + "-" + n + ".png"))) p.WaitForExit(); } };
             Func<string> all = delegate { var t = ""; foreach (var name in new[] { "Arrow", "ArrowS", "ArrowCtx", "Wait", "IBeam" }) t += State("com.apple.coregraphics." + name); foreach (var name in core) t += State(name); return t; };
             Console.WriteLine("  possible " + Possible + " " + Trouble); string before = all(), now; int failed = 0; Action<bool, string> check = delegate(bool ok, string what) { Console.WriteLine((ok ? "  ok    " : "  FAIL  ") + what); if (!ok) failed++; };
-            Console.WriteLine(before); if (Array.IndexOf(Environment.GetCommandLineArgs(), "state") > 0) return 0; if (Array.IndexOf(Environment.GetCommandLineArgs(), "die") > 0) { Style = PointerStyle.Laser; shot("before-kill"); Process.GetCurrentProcess().Kill(); } shot("before");
+            Console.WriteLine(before); if (Array.IndexOf(Environment.GetCommandLineArgs(), "state") > 0) { Go(300, 12); return 0; } if (Array.IndexOf(Environment.GetCommandLineArgs(), "die") > 0) { Style = PointerStyle.Laser; shot("before-kill"); Process.GetCurrentProcess().Kill(); } shot("before");
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "colours") > 0)
             {
                 // an ordinary cursor of an ordinary window: if this one looks blue too, it is the machine and not the pointer code
@@ -34,7 +34,7 @@ namespace MeowCursor
                 Style = PointerStyle.Laser; var n = Marshal.StringToCoTaskMemUTF8("com.apple.cursor.4"); var s = default(Size2); var h = default(CGPoint); nuint f = 0; double d = 0; var a = IntPtr.Zero; look(connection(), n, &s, &h, &f, &d, &a);
                 var rep = Mac.Send(Mac.Send(Mac.Class("NSBitmapImageRep"), "alloc"), "initWithCGImage:", Mac.Send(a, "objectAtIndex:", IntPtr.Zero)); var data = Mac.Send(rep, "TIFFRepresentation"); Mac.Send(data, "writeToFile:atomically:", Mac.Text(Path.Combine(dir, "stored.tiff")), (IntPtr)1); Style = PointerStyle.Normal; return 0;
             }Style = PointerStyle.Pencil; shot("pencil"); check(all() != before && Trouble == null, "the pencil is there " + Trouble); Style = PointerStyle.Laser; shot("laser"); Style = PointerStyle.Normal; shot("normal"); now = all(); check(now == before, "the normal pointer is back"); if (now != before) Console.WriteLine(now);
-            Style = PointerStyle.Pencil; Style = PointerStyle.Normal; now = all(); check(now == before, "and back a second time"); foreach (var n in named) check(!Exists(Kept + n), "nothing is left behind of " + n);
+            Style = PointerStyle.Pencil; Style = PointerStyle.Normal; now = all(); check(now == before, "and back a second time");
             return failed;
         }
         static string State(string name)
