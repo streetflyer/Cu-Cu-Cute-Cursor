@@ -123,7 +123,10 @@ namespace MeowCursor
         struct Sight { public RECT Work; public double Dpi, H, X, Y, PX, PY; public bool Asleep, All; }
         readonly object gate = new object(); readonly AutoResetEvent wake = new AutoResetEvent(false); readonly TextFinder finder = new TextFinder(); Thread thread;
         volatile bool quit, on; volatile TextMap map; Sight sight; RECT her; bool herSeen, wasAll; volatile int frames; int next;
-        IntPtr dc, dib, old, bits; int bw, bh; int[] px = new int[0];
+#if !MAC
+        IntPtr dc, dib, old, bits; int bw, bh;
+#endif
+        int[] px = new int[0];
         public volatile string Error; public double LastMs;                                                     // what the last glance cost
         public TextMap Map { get { return on ? map : null; } }
 
@@ -198,6 +201,10 @@ namespace MeowCursor
         }
         static int Down(int a, int b) { return (int)Math.Floor(a / (double)b); }
 
+#if MAC
+        bool Grab(int x, int y, int w, int h) { return Eyes.Grab(x, y, w, h, ref px); }
+        void Free() { }
+#else
         bool Grab(int x, int y, int w, int h)
         {
             var screen = Native.GetDC(IntPtr.Zero); if (screen == IntPtr.Zero) return false;
@@ -215,5 +222,6 @@ namespace MeowCursor
             finally { Native.ReleaseDC(IntPtr.Zero, screen); }
         }
         void Free() { if (dc != IntPtr.Zero) { if (old != IntPtr.Zero) Native.SelectObject(dc, old); Native.DeleteDC(dc); } if (dib != IntPtr.Zero) Native.DeleteObject(dib); dc = dib = old = IntPtr.Zero; bw = bh = 0; }
+#endif
     }
 }

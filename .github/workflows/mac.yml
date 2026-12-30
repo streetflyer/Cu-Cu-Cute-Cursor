@@ -1,11 +1,48 @@
+# Builds the Mac app and tries it on a real Mac desktop with a scripted mouse. The zips and the pictures are kept as artifacts.
 name: Mac
 on:
   push:
-    branches: [mac-version]
+    paths: ['mac/**', 'src/**', 'assets/**', 'tests/Tests.cs', '.github/workflows/mac.yml']
+  workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: mac-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  AVALONIA_TELEMETRY_OPTOUT: 1
+  DOTNET_CLI_TELEMETRY_OPTOUT: 1
+  DOTNET_NOLOGO: 1
 jobs:
-  probe:
+  build:
     runs-on: macos-15
+    timeout-minutes: 25
     steps:
-      - run: sw_vers; uname -m; dotnet --list-sdks
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: 10.0.x }
+      - run: mac/build.sh
+      - uses: actions/upload-artifact@v4
+        with: { name: apps, path: dist/mac/*.zip, compression-level: 0 }
+  desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-26, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: 10.0.x }
+      - run: sw_vers; uname -m; dotnet build mac -c Release -p:Checks=true -o /tmp/checks -v quiet
+      - name: Desktop
+        run: perl -e 'alarm 240; exec @ARGV' /tmp/checks/Cu-Cu-Cute-Cursor check-desktop /tmp/pictures
+      - name: The pointer comes back when the app is killed
+        if: always()
+        run: |
+          /tmp/checks/Cu-Cu-Cute-Cursor --tray & P=$!; sleep 10; pgrep -fl -- --guard; kill -9 $P; sleep 3
+          screencapture -x -C /tmp/pictures/20-after-kill.png; ! pgrep -fl -- --guard
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "pictures-${{ matrix.os }}", path: /tmp/pictures }

@@ -9,6 +9,7 @@ using System.Diagnostics;
 
 namespace MeowCursor
 {
+#if !MAC                                     // the Mac version has windows of its own: mac/Desktop.cs
     /// <summary>One see-through window and the picture shown in it.</summary>
     sealed class Layer : IDisposable
     {
@@ -50,14 +51,15 @@ namespace MeowCursor
         public void Dispose() { if (Hwnd != IntPtr.Zero) Native.DestroyWindow(Hwnd); Free(); }
     }
 
+#endif
     /// <summary>Paints the cat and the toys at a floor point.</summary>
     static class Scene
     {
         public static bool Boxed(Brain b) { return b.InBox && b.Toy != null && b.Toy.Kind == MeowCursor.Toy.Box; }
-        public static void Cat(Graphics g, Studio studio, Motion m, Coat coat, Brain b, double x, double y, float u, bool dittoFace = false, float poof = 0f, bool shading = true)
+        public static void Cat(Graphics g, Studio studio, Motion m, Coat coat, Brain b, double x, double y, float u, bool dittoFace = false, float poof = 0f, bool shading = true, double pixels = 1)
         {
             float ox = 0, oy = 0; bool boxed = Boxed(b); double cy = y + b.Sink * u; int ix = (int)Math.Floor(x), iy = (int)Math.Floor(cy);
-            if (boxed) { ox = (float)(b.Toy.X - b.X); oy = (float)(b.Toy.Y - b.Y); if (b.Sink > 0) g.SetClip(new RectangleF((float)x - 4 * u, (float)y - 6 * u, 8 * u, 6 * u + oy)); }
+            if (boxed) { ox = (float)((b.Toy.X - b.X) * pixels); oy = (float)((b.Toy.Y - b.Y) * pixels); if (b.Sink > 0) g.SetClip(new RectangleF((float)x - 4 * u, (float)y - 6 * u, 8 * u, 6 * u + oy)); }
             Fx.Magic(g, m, b.Clock, (float)x, (float)y, u);
             var pic = studio.Draw(m, coat, u, x - ix, cy - iy, dittoFace, shading); g.DrawImageUnscaled(pic, ix - studio.AX, iy - studio.AY);
             if (boxed) { g.ResetClip(); Toys.Draw(g, MeowCursor.Toy.Box, (float)x + ox, (float)y + oy, u, 0, true); }        // the front wall hides her legs
@@ -71,6 +73,7 @@ namespace MeowCursor
         }
     }
 
+#if !MAC
     /// <summary>The cat and her toys on the desktop: see-through, click-through, always on top, redrawn in step with the monitor. Only the yarn ball can be picked up.</summary>
     sealed class Overlay
     {
@@ -320,4 +323,5 @@ namespace MeowCursor
             return c != "Progman" && c != "WorkerW" && c != "XamlExplorerHostIslandWindow" && c != "Windows.UI.Core.CoreWindow" && c != "MultitaskingViewFrame";
         }
     }
+#endif
 }

@@ -142,13 +142,25 @@ namespace MeowCursor
         public delegate void Fb(int k, int a, int tk, int t, int l); public delegate void Rb(int k, int f, int w, int h); public delegate void Fr(int k, int a, int rk, int r); public delegate void Bufs(int n, int[] b); public delegate void Cfv(int b, int i, float[] v);
         public static I1 CreateShader, CheckFramebuffer; public static I0 CreateProgram; public static V1 Compile, Link, Use, Active, BindVao, EnableAttr, Mipmap; public static V2 Attach, BindBuffer, BindFb, BindRb, Uniform1i; public static Gen GenBuffers, GenVao, GenFb, GenRb;
         public static V1f Uniform1f; public static V2f Uniform2f; public static V3f Uniform3f; public static V4v Uniform4fv; public static Data BufferData; public static Attr AttrPointer; public static AttrI AttrIPointer; public static Src Source; public static Iv ShaderIv, ProgramIv; public static Log ShaderLog, ProgramLog; public static Loc Location; public static Fb FbTexture; public static Rb RbStorage; public static Fr FbRb; public static Bufs DrawBuffers; public static Cfv ClearBufferfv;
-        static T Get<T>(string n) where T : class { var p = wglGetProcAddress(n); if (p == IntPtr.Zero) throw new NotSupportedException("The graphics driver has no " + n); return (T)(object)Marshal.GetDelegateForFunctionPointer(p, typeof(T)); }
+        static T Get<T>(string n) where T : class
+        {
+#if MAC
+            var p = Glass.Find(n);
+#else
+            var p = wglGetProcAddress(n);
+#endif
+            if (p == IntPtr.Zero) throw new NotSupportedException("The graphics driver has no " + n); return (T)(object)Marshal.GetDelegateForFunctionPointer(p, typeof(T));
+        }
 
         /// <summary>Starts OpenGL on a window. The returned context belongs to the calling thread.</summary>
         public static IntPtr Start(IntPtr dc)
         {
+#if MAC
+            var rc = Glass.Open();
+#else
             var p = new byte[40]; p[0] = 40; p[2] = 1; BitConverter.GetBytes(0x4 | 0x20 | 0x1).CopyTo(p, 4); p[9] = 32; p[23] = 0;
             int f = ChoosePixelFormat(dc, p); if (f == 0 || !SetPixelFormat(dc, f, p)) throw new NotSupportedException("no pixel format"); var rc = wglCreateContext(dc); if (rc == IntPtr.Zero || !wglMakeCurrent(dc, rc)) throw new NotSupportedException("no OpenGL");
+#endif
             CreateShader = Get<I1>("glCreateShader"); CheckFramebuffer = Get<I1>("glCheckFramebufferStatus"); CreateProgram = Get<I0>("glCreateProgram"); Compile = Get<V1>("glCompileShader"); Link = Get<V1>("glLinkProgram"); Use = Get<V1>("glUseProgram"); Active = Get<V1>("glActiveTexture"); BindVao = Get<V1>("glBindVertexArray"); EnableAttr = Get<V1>("glEnableVertexAttribArray"); Mipmap = Get<V1>("glGenerateMipmap");
             Attach = Get<V2>("glAttachShader"); BindBuffer = Get<V2>("glBindBuffer"); BindFb = Get<V2>("glBindFramebuffer"); BindRb = Get<V2>("glBindRenderbuffer"); Uniform1i = Get<V2>("glUniform1i"); GenBuffers = Get<Gen>("glGenBuffers"); GenVao = Get<Gen>("glGenVertexArrays"); GenFb = Get<Gen>("glGenFramebuffers"); GenRb = Get<Gen>("glGenRenderbuffers");
             Uniform1f = Get<V1f>("glUniform1f"); Uniform2f = Get<V2f>("glUniform2f"); Uniform3f = Get<V3f>("glUniform3f"); Uniform4fv = Get<V4v>("glUniform4fv"); BufferData = Get<Data>("glBufferData"); AttrPointer = Get<Attr>("glVertexAttribPointer"); AttrIPointer = Get<AttrI>("glVertexAttribIPointer"); Source = Get<Src>("glShaderSource"); ShaderIv = Get<Iv>("glGetShaderiv"); ProgramIv = Get<Iv>("glGetProgramiv"); ShaderLog = Get<Log>("glGetShaderInfoLog"); ProgramLog = Get<Log>("glGetProgramInfoLog");
