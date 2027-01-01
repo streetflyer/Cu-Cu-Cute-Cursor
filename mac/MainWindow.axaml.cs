@@ -50,6 +50,7 @@ namespace MeowCursor
 
             foreach (var n in new[] { "TabCat", "TabLook", "TabHow", "TabText", "TabPose" }) { var to = n; F<RadioButton>(n).IsCheckedChanged += delegate { if (On(to)) { tab = to; ShowTab(); } }; }
             Bind("DarkLink", delegate(bool v) { s.DarkLink = v; }); Bind("Enabled", delegate(bool v) { s.Enabled = v; }); Bind("Shading", delegate(bool v) { s.Shading = v; }); Bind("HideFull", delegate(bool v) { s.HideFullscreen = v; }); Bind("AutoStart", Program.SetAutoStart);
+            Bind("Cycle", delegate(bool v) { s.Cycle = v; }); Slide("CycleTime", delegate(double v) { s.CycleMinutes = (int)Math.Round(v); });
             Bind("JumpText", delegate(bool v) { s.JumpOffText = v; AskToLook(s); }); Bind("FadeText", delegate(bool v) { s.FadeOnText = v; AskToLook(s); }); Bind("Toys", delegate(bool v) { s.Toys = v; }); Bind("Sound", delegate(bool v) { s.Sound = v; });
             F<Button>("Hear").Click += delegate { ask("meow"); };
             Slide("Volume", delegate(double v) { s.Volume = (int)v; }); Slide("Opacity", delegate(double v) { s.TextOpacity = (int)v; }); Slide("Size", delegate(double v) { s.Size = (int)v; });
@@ -75,6 +76,8 @@ namespace MeowCursor
         /// <summary>macOS wants to be asked before a program may look at the screen, which both text options need.</summary>
         public static void AskToLook(Settings s) { if ((s.JumpOffText || s.FadeOnText) && OperatingSystem.IsMacOS() && !Mac.MayLook) Mac.AskToLook(); }
 
+        /// <summary>Somebody is being dressed just now: not the moment to change who it is.</summary>
+        public bool Dressing { get { return IsVisible && WindowState != WindowState.Minimized && tab == "TabLook"; } }
         bool On(string n) { return F<ToggleButton>(n).IsChecked == true; }
         void Bind(string name, Action<bool> set) { F<ToggleButton>(name).IsCheckedChanged += delegate { if (loading) return; set(On(name)); Changed(); }; }
         void Slide(string name, Action<double> set) { F<Slider>(name).ValueChanged += delegate { if (loading) return; set(F<Slider>(name).Value); Changed(); }; }
@@ -89,6 +92,7 @@ namespace MeowCursor
             var want = PickBody(s.Character == "ditto" ? dittoPreview : s.Character); if (want != body) { body = want; motion.Use(body); if (!body.Clips.ContainsKey(anim)) SetAnim("idle"); else if (body.Id == "shin" && anim == "lie_loop") SetAnim("sleep"); }
             foreach (var kv in poseButtons) kv.Value.IsVisible = body.Clips.ContainsKey(kv.Key) && !(body.Id == "shin" && kv.Key == "lie_loop") && !(kv.Key == "tap_l" && body.Clips.ContainsKey("slash"));
             F<CheckBox>("DarkLink").IsVisible = s.Character == "usagiGreen"; Check("DarkLink", s.DarkLink); Check("Enabled", s.Enabled); Check("Shading", s.Shading); Check("JumpText", s.JumpOffText); Check("FadeText", s.FadeOnText); Check("HideFull", s.HideFullscreen); Check("AutoStart", Program.GetAutoStart()); Check("Toys", s.Toys); Check("Sound", s.Sound);
+            Check("Cycle", s.Cycle); F<Slider>("CycleTime").Value = s.CycleMinutes; F<TextBlock>("CycleTimeText").Text = Minutes(s); F<StackPanel>("CycleBox").IsEnabled = s.Cycle; F<StackPanel>("CycleBox").Opacity = s.Cycle ? 1 : .4;
             F<Slider>("Opacity").Value = s.TextOpacity; F<TextBlock>("OpacityText").Text = s.TextOpacity + "%"; F<StackPanel>("OpacityBox").IsEnabled = s.FadeOnText; F<StackPanel>("OpacityBox").Opacity = s.FadeOnText ? 1 : .4;
             F<Slider>("Volume").Value = s.Volume; F<TextBlock>("VolumeText").Text = s.Volume + "%"; F<StackPanel>("VolumeBox").IsEnabled = s.Sound; F<StackPanel>("VolumeBox").Opacity = s.Sound ? 1 : .4; foreach (var b in toyButtons) { b.IsEnabled = s.Enabled; b.Opacity = s.Enabled ? 1 : .4; }
             Check(PtrCards[s.Pointing], true); F<TextBlock>("PtrNote").IsVisible = s.Character == Settings.PencilFan && Pointer.Possible; if (OperatingSystem.IsMacOS()) { F<RadioButton>("PtrLaser").IsEnabled = F<RadioButton>("PtrPencil").IsEnabled = Pointer.Possible; F<Border>("LookBox").IsVisible = (s.JumpOffText || s.FadeOnText) && !Mac.MayLook; }

@@ -120,6 +120,21 @@ namespace MeowCursor
         }
     }
 
+    /// <summary>Gives every character a turn, in the order of the settings window.</summary>
+    sealed class Cycler
+    {
+        double waited; string who; int minutes;
+        /// <summary>True when the next character was just chosen. A turn starts again when somebody is picked by hand or the time is changed, and stands still while nobody is out. "Hold" puts off the change.</summary>
+        public bool Tick(Settings s, double seconds, bool hold)
+        {
+            if (!s.Cycle || who != s.Character || minutes != s.CycleMinutes) { waited = 0; who = s.Character; minutes = s.CycleMinutes; return false; }
+            if (!s.Enabled) return false;
+            waited += seconds; if (waited < minutes * 60 || hold) return false;
+            var all = CharacterInfo.All; int i = Array.FindIndex(all, delegate(CharacterInfo c) { return c.Id == who; });
+            s.Character = who = all[(i + 1) % all.Length].Id; waited = 0; return true;
+        }
+    }
+
     sealed class Settings
     {
 #if PUBLIC_RELEASE
@@ -144,6 +159,8 @@ namespace MeowCursor
             get { return Character == PencilFan ? FanPointer : Pencil ? PointerStyle.Pencil : Laser ? PointerStyle.Laser : PointerStyle.Normal; }
             set { if (Character == PencilFan) FanPointer = value; else { Pencil = value == PointerStyle.Pencil; if (!Pencil) Laser = value == PointerStyle.Laser; } }
         }
+        public bool Cycle = false;                    // everybody gets a turn
+        public int CycleMinutes = 10;                 // how long a turn lasts
         public int TextOpacity = 35;                  // in percent, while she stands on text and FadeOnText is on
         public int Volume = 50;                       // of her voice, 0-100
         public int Size = 88;                         // height of a standing cat in px at 100% scaling
@@ -151,7 +168,7 @@ namespace MeowCursor
         public HashSet<string> DittoForms = new HashSet<string>(CharacterInfo.DittoTargets);
         public Coat Coat = Coat.Presets[0].Clone();
 
-        public const int MinSize = 48, MaxSize = 200, MinOpacity = 10, MaxOpacity = 90;
+        public const int MinSize = 48, MaxSize = 200, MinOpacity = 10, MaxOpacity = 90, MinCycle = 1, MaxCycle = 120;
         public bool IsCat { get { return Character == "cat"; } }
         public Coat ActiveCoat { get { return CoatFor(Character); } }
         public Coat CoatFor(string id) { if (DarkLink && id=="usagiGreen") return Shadow; var info = CharacterInfo.Find(id); return info.FixedCoat == null ? Coat : looks.ContainsKey(id) ? Dressed(info) : info.FixedCoat; }
@@ -177,7 +194,7 @@ namespace MeowCursor
             var df = new List<string>();
             foreach (var id in CharacterInfo.DittoTargets) if (DittoForms.Contains(id)) df.Add(id);
             var lines = new List<string>(new[] {
-                "darkLink=" + DarkLink, "enabled=" + Enabled, "toys=" + Toys, "sound=" + Sound, "volume=" + Volume, "laser=" + Laser, "pencil=" + Pencil, "fanPointer=" + FanPointer, "hideFullscreen=" + HideFullscreen, "jumpOffText=" + JumpOffText, "fadeOnText=" + FadeOnText, "textOpacity=" + TextOpacity, "shading=" + Shading, "thai=" + Thai, "size=" + Size,
+                "darkLink=" + DarkLink, "enabled=" + Enabled, "toys=" + Toys, "sound=" + Sound, "volume=" + Volume, "laser=" + Laser, "pencil=" + Pencil, "fanPointer=" + FanPointer, "hideFullscreen=" + HideFullscreen, "jumpOffText=" + JumpOffText, "fadeOnText=" + FadeOnText, "textOpacity=" + TextOpacity, "cycle=" + Cycle, "cycleMinutes=" + CycleMinutes, "shading=" + Shading, "thai=" + Thai, "size=" + Size,
                 "character=" + Character, "dittoForms=" + string.Join(",", df.ToArray()),
                 "coat=" + Coat.Id, "pattern=" + Coat.Pattern, "base=" + Coat.Base.ToString("X6"), "mark=" + Coat.Mark.ToString("X6"),
                 "mark2=" + Coat.Mark2.ToString("X6"), "eye=" + Coat.Eye.ToString("X6"), "white=" + Coat.White });
@@ -197,11 +214,12 @@ namespace MeowCursor
             }
             Bool(d, "darkLink", ref s.DarkLink); Bool(d, "enabled", ref s.Enabled); Bool(d, "toys", ref s.Toys); Bool(d, "sound", ref s.Sound); Bool(d, "laser", ref s.Laser); Bool(d, "pencil", ref s.Pencil);
             Bool(d, "jumpOffText", ref s.JumpOffText); Bool(d, "fadeOnText", ref s.FadeOnText);       // an earlier avoidText=True is ignored on purpose: both start switched off
-            Bool(d, "hideFullscreen", ref s.HideFullscreen); Bool(d, "shading", ref s.Shading); Bool(d, "thai", ref s.Thai); Bool(d, "white", ref s.Coat.White);
+            Bool(d, "cycle", ref s.Cycle); Bool(d, "hideFullscreen", ref s.HideFullscreen); Bool(d, "shading", ref s.Shading); Bool(d, "thai", ref s.Thai); Bool(d, "white", ref s.Coat.White);
             string v; int n; Pattern p; PointerStyle ps;
             if (d.TryGetValue("fanPointer", out v) && Enum.TryParse(v, out ps) && Enum.IsDefined(typeof(PointerStyle), ps)) s.FanPointer = ps;
             if (d.TryGetValue("size", out v) && int.TryParse(v, out n)) s.Size = Math.Max(MinSize, Math.Min(MaxSize, n));
             if (d.TryGetValue("textOpacity", out v) && int.TryParse(v, out n)) s.TextOpacity = Math.Max(MinOpacity, Math.Min(MaxOpacity, n));
+            if (d.TryGetValue("cycleMinutes", out v) && int.TryParse(v, out n)) s.CycleMinutes = Math.Max(MinCycle, Math.Min(MaxCycle, n));
             if (d.TryGetValue("volume", out v) && int.TryParse(v, out n)) s.Volume = Math.Max(0, Math.Min(100, n));
             if (d.TryGetValue("character", out v)) s.Character = CharacterInfo.Find(v).Id;
             if (d.TryGetValue("dittoForms", out v))

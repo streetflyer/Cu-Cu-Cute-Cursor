@@ -68,10 +68,11 @@ namespace MeowCursor
             Swatch("ColEye", delegate { return s.Coat.Eye; }, delegate(int c) { s.Coat.Eye = c; });
             Bind("DarkLink", delegate(bool v) { s.DarkLink = v; });
             Bind("White", delegate(bool v) { s.Coat.White = v; s.Coat.Id = "custom"; });
-            Bind("Enabled", delegate(bool v) { s.Enabled = v; }); Bind("Shading", delegate(bool v) { s.Shading = v; }); Bind("JumpText", delegate(bool v) { s.JumpOffText = v; }); Bind("FadeText", delegate(bool v) { s.FadeOnText = v; }); Bind("HideFull", delegate(bool v) { s.HideFullscreen = v; }); Bind("AutoStart", Program.SetAutoStart);
+            Bind("Enabled", delegate(bool v) { s.Enabled = v; }); Bind("Shading", delegate(bool v) { s.Shading = v; }); Bind("Cycle", delegate(bool v) { s.Cycle = v; }); Bind("JumpText", delegate(bool v) { s.JumpOffText = v; }); Bind("FadeText", delegate(bool v) { s.FadeOnText = v; }); Bind("HideFull", delegate(bool v) { s.HideFullscreen = v; }); Bind("AutoStart", Program.SetAutoStart);
             Bind("Toys", delegate(bool v) { s.Toys = v; }); Bind("Sound", delegate(bool v) { s.Sound = v; }); F<Button>("Hear").Click += delegate { ask("meow"); };
             F<Slider>("Volume").ValueChanged += delegate(object o, RoutedPropertyChangedEventArgs<double> e) { if (loading) return; s.Volume = (int)e.NewValue; Changed(); };
             foreach (var ptr in PtrCards) { var style = ptr.Key; F<RadioButton>(ptr.Value).Checked += delegate { if (loading) return; s.Pointing = style; Changed(); }; }
+            F<Slider>("CycleTime").ValueChanged += delegate(object o, RoutedPropertyChangedEventArgs<double> e) { if (loading) return; s.CycleMinutes = (int)Math.Round(e.NewValue); Changed(); };
             F<Slider>("Opacity").ValueChanged += delegate(object o, RoutedPropertyChangedEventArgs<double> e) { if (loading) return; s.TextOpacity = (int)e.NewValue; Changed(); };
             F<Slider>("Size").ValueChanged += delegate(object o, RoutedPropertyChangedEventArgs<double> e) { if (loading) return; s.Size = (int)e.NewValue; Changed(); };
 
@@ -93,6 +94,8 @@ namespace MeowCursor
             Sync();
         }
 
+        /// <summary>Somebody is being dressed just now: not the moment to change who it is.</summary>
+        public bool Dressing { get { return Window.IsVisible && Window.WindowState != WindowState.Minimized && On("TabLook"); } }
         bool On(string n) { return ((ToggleButton)Window.FindName(n)).IsChecked == true; }
         void Bind(string name, Action<bool> set)
         {
@@ -115,6 +118,7 @@ namespace MeowCursor
             F<CheckBox>("DarkLink").Visibility = s.Character=="usagiGreen" ? Visibility.Visible : Visibility.Collapsed;
             F<CheckBox>("DarkLink").IsChecked = s.DarkLink;
             F<CheckBox>("White").IsChecked = s.Coat.White; F<CheckBox>("Enabled").IsChecked = s.Enabled; F<CheckBox>("Shading").IsChecked = s.Shading; F<CheckBox>("JumpText").IsChecked = s.JumpOffText; F<CheckBox>("FadeText").IsChecked = s.FadeOnText; F<Slider>("Opacity").Value = s.TextOpacity; F<TextBlock>("OpacityText").Text = s.TextOpacity + "%"; F<StackPanel>("OpacityBox").IsEnabled = s.FadeOnText; F<StackPanel>("OpacityBox").Opacity = s.FadeOnText ? 1 : .4; F<CheckBox>("HideFull").IsChecked = s.HideFullscreen; F<CheckBox>("AutoStart").IsChecked = Program.GetAutoStart();
+            F<CheckBox>("Cycle").IsChecked = s.Cycle; F<Slider>("CycleTime").Value = s.CycleMinutes; F<TextBlock>("CycleTimeText").Text = Minutes(s); F<StackPanel>("CycleBox").IsEnabled = s.Cycle; F<StackPanel>("CycleBox").Opacity = s.Cycle ? 1 : .4;
             F<CheckBox>("Toys").IsChecked = s.Toys; F<CheckBox>("Sound").IsChecked = s.Sound; F<Slider>("Volume").Value = s.Volume; F<TextBlock>("VolumeText").Text = s.Volume + "%";
             F<StackPanel>("VolumeBox").IsEnabled = s.Sound; F<StackPanel>("VolumeBox").Opacity = s.Sound ? 1 : .4; foreach (var b in toyButtons) { b.IsEnabled = s.Enabled; b.Opacity = s.Enabled ? 1 : .4; }
             F<RadioButton>(PtrCards[s.Pointing]).IsChecked = true; F<TextBlock>("PtrNote").Visibility = s.Character == Settings.PencilFan ? Visibility.Visible : Visibility.Collapsed;

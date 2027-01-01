@@ -168,6 +168,17 @@
           </StackPanel>
 
           <StackPanel x:Name="PageText" IsVisible="False">
+            <TextBlock Classes="H" Tag="ผลัดกันออกมา|Taking turns"/>
+            <CheckBox x:Name="Cycle" Theme="{StaticResource Switch}" Margin="0,4,0,0">
+              <StackPanel>
+                <TextBlock FontWeight="SemiBold" FontSize="14.5" Tag="สลับตัวละครเอง|Change character automatically"/>
+                <TextBlock Classes="Note" Margin="0,2,0,0" Tag="ผลัดกันออกมาทีละตัวตามลำดับ จะไม่สลับระหว่างที่คุณเปิดหน้าแต่งตัวอยู่|Every character gets a turn, in order. Waits while you are on the Customise tab."/>
+              </StackPanel>
+            </CheckBox>
+            <StackPanel x:Name="CycleBox" Margin="0,10,0,0">
+              <DockPanel><TextBlock x:Name="CycleTimeText" DockPanel.Dock="Right" Foreground="{StaticResource Soft}"/><TextBlock Tag="เปลี่ยนทุก|Change every"/></DockPanel>
+              <Slider x:Name="CycleTime" Minimum="1" Maximum="120" SmallChange="1" LargeChange="5" TickFrequency="1" IsSnapToTickEnabled="True" Margin="-9,4,-9,0"/>
+            </StackPanel>
             <TextBlock Classes="H" Tag="เมื่อมีตัวหนังสืออยู่ข้างใต้|When there is text underneath"/>
             <CheckBox x:Name="JumpText" Theme="{StaticResource Switch}" Margin="0,4,0,0">
               <StackPanel>

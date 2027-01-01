@@ -30,6 +30,7 @@ namespace MeowCursor
             s.Character = "ciko"; s.SetLook("ciko", Look.Parse("costume=scarf;hair=mohawk;eye=star;eye%130;fur#88CCEE")); w.Sync(); w.Open("TabLook"); shot("customise-ciko", 12); s.Character = "ditto"; s.Thai = true; w.Sync(); w.Open("TabCat"); shot("thai-ditto", 6);
             foreach (var t in new[] { "Cat", "Look", "How", "Text", "Pose" }) { w.Open("Tab" + t); int open = 0; foreach (var p in new[] { "Cat", "Look", "How", "Text", "Pose" }) if (w.FindControl<StackPanel>("Page" + p).IsVisible) open++; Check(open == 1 && w.FindControl<StackPanel>("Page" + t).IsVisible, "only the open tab shows, " + t); }
             Check(changes == 0, "showing settings changes nothing"); int before = s.Size; w.FindControl<Slider>("Size").Value = 120; Check(changes == 1 && s.Size == 120, "the size slider works, " + before + " to " + s.Size); w.FindControl<CheckBox>("Sound").IsChecked = false; Check(!s.Sound, "the sound switch works");
+            w.FindControl<CheckBox>("Cycle").IsChecked = true; w.FindControl<Slider>("CycleTime").Value = 25; Check(s.Cycle && s.CycleMinutes == 25, "taking turns can be switched on and timed");
             w.FindControl<RadioButton>("PtrPencil").IsChecked = true; Check(s.Pointing == PointerStyle.Pencil, "the pencil can be chosen");
         }
     }

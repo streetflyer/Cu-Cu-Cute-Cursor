@@ -5,6 +5,10 @@ namespace MeowCursor
     /// <summary>The words of the settings window, shared by the Windows and the Mac version.</summary>
     sealed partial class MainWindow
     {
+        static string Minutes(Settings s) { return s.L(s.CycleMinutes + " นาที", s.CycleMinutes == 1 ? "1 minute" : s.CycleMinutes + " minutes"); }
+        /// <summary>For the menu.</summary>
+        public static string CycleText(Settings s) { return s.L("สลับตัวละครทุก ", "Change character every ") + Minutes(s); }
+
         // name, Thai, English, what triggers it (Thai, English)
         static readonly string[][] PoseList =
         {

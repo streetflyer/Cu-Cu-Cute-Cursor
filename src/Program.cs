@@ -52,7 +52,9 @@ namespace MeowCursor
                 app.SessionEnding += delegate { quitting = true; overlay.Stop(); };
                 overlay.ToggleRequested += delegate { app.Dispatcher.BeginInvoke(new Action(delegate { settings.Enabled = !settings.Enabled; Changed(); if (window != null) window.Sync(); })); };
                 ThreadPool.RegisterWaitForSingleObject(show, delegate { app.Dispatcher.BeginInvoke(new Action(Show)); }, null, -1, false);
-                Tray(app); overlay.Start();
+                var cycler = new Cycler(); var ticked = System.Diagnostics.Stopwatch.StartNew(); var turns = new System.Windows.Threading.DispatcherTimer(System.Windows.Threading.DispatcherPriority.Normal) { Interval = TimeSpan.FromSeconds(1) };
+                turns.Tick += delegate { double sec = ticked.Elapsed.TotalSeconds; ticked.Restart(); if (!cycler.Tick(settings, sec, window != null && window.Dressing)) return; Changed(); if (window != null) window.Sync(); };
+                Tray(app); overlay.Start(); turns.Start();
                 if (!hidden || fresh) Show();
                 app.Run();
                 overlay.Stop(); tray.Dispose(); settings.Save(path);
@@ -146,6 +148,7 @@ namespace MeowCursor
                     Item(menu.Items, settings.L("กลับเป็นเมตามอน", "Back to Ditto"), false, delegate { overlay.Ask("revert"); });
                 }
                 Item(menu.Items, settings.L("เปิดเสียง", "Sound"), settings.Sound, delegate { settings.Sound = !settings.Sound; });
+                Item(menu.Items, MainWindow.CycleText(settings), settings.Cycle, delegate { settings.Cycle = !settings.Cycle; });
                 Item(menu.Items, settings.L("กระโดดหนีตัวหนังสือ", "Jump off text"), settings.JumpOffText, delegate { settings.JumpOffText = !settings.JumpOffText; });
                 Item(menu.Items, settings.L("โปร่งใสเมื่อทับตัวหนังสือ", "See-through over text"), settings.FadeOnText, delegate { settings.FadeOnText = !settings.FadeOnText; });
                 Item(menu.Items, settings.L("แสงและเงา (ปิดถ้าเครื่องกระตุก)", "Shading (off if PC lags)"), settings.Shading, delegate { settings.Shading = !settings.Shading; });

@@ -68,6 +68,8 @@ namespace MeowCursor
             var active = TryGetFeature(typeof(IActivatableLifetime)) as IActivatableLifetime; if (active != null) active.Activated += delegate(object o, ActivatedEventArgs e) { if (e.Kind == ActivationKind.Reopen) Show(); };
             using (var i = typeof(App).Assembly.GetManifestResourceStream("icon.png")) tray = new TrayIcon { ToolTipText = "Cu-Cu-Cute-Cursor", Icon = new WindowIcon(i), Menu = new NativeMenu(), IsVisible = true };
             TrayIcon.SetIcons(this, new TrayIcons { tray }); Menu();
+            var cycler = new Cycler(); var ticked = Stopwatch.StartNew();
+            DispatcherTimer.Run(delegate { double sec = ticked.Elapsed.TotalSeconds; ticked.Restart(); if (!quitting && cycler.Tick(settings, sec, window != null && window.Dressing)) { Changed(); if (window != null) window.Sync(); } return !quitting; }, TimeSpan.FromSeconds(1), DispatcherPriority.Normal);
             Dispatcher.UIThread.Post(delegate { overlay.Start(); if (!Hidden || fresh) Show(); });
         }
 
@@ -96,6 +98,7 @@ namespace MeowCursor
             foreach (var a in MainWindow.Tricks(s.Character)) ask(a[1], a[2], a[0]);
             if (s.Character == "usagiGreen") Item(m, s.L("ดาร์กลิงก์", "Dark Link"), s.DarkLink, delegate { s.DarkLink = !s.DarkLink; });
             Item(m, s.L("เปิดเสียง", "Sound"), s.Sound, delegate { s.Sound = !s.Sound; });
+            Item(m, MainWindow.CycleText(s), s.Cycle, delegate { s.Cycle = !s.Cycle; });
             Item(m, s.L("กระโดดหนีตัวหนังสือ", "Jump off text"), s.JumpOffText, delegate { s.JumpOffText = !s.JumpOffText; MainWindow.AskToLook(s); });
             Item(m, s.L("โปร่งใสเมื่อทับตัวหนังสือ", "See-through over text"), s.FadeOnText, delegate { s.FadeOnText = !s.FadeOnText; MainWindow.AskToLook(s); });
             Item(m, s.L("แสงและเงา (ปิดถ้าเครื่องกระตุก)", "Shading (off if your Mac lags)"), s.Shading, delegate { s.Shading = !s.Shading; }); m.Items.Add(new NativeMenuItemSeparator());
